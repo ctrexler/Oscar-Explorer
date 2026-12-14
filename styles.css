@@ -526,7 +526,7 @@ body {
   transition: grid-template-rows 0.26s var(--ease-out);
 }
 
-.nominee-card.expanded .card-details {
+.nominee-card.expanded > .card-details {
   grid-template-rows: 1fr;
 }
 

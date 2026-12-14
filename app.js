@@ -732,7 +732,8 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   const card = document.createElement("div");
   card.setAttribute("role", "button");
   card.setAttribute("tabindex", "0");
-  const isExpanded = state.expandedId === item.id;
+  const expandKey = `${item.id}|${categoryName}|${isNested ? "n" : "t"}`;
+  const isExpanded = state.expandedId === expandKey;
   card.className = `nominee-card${item.winner ? " winner" : ""}${isNested ? " nested-nominee-card" : ""}${isExpanded ? " expanded" : ""}`;
   if (!isNested) {
     card.style.animationDelay = `${Math.min(delayIndex, 12) * 32}ms`;
@@ -809,18 +810,23 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   const cardTitle = isPersonSearch ? item.workTitle || item.title : item.title;
   const cardSub = songTitle || (isPersonSearch ? "" : item.subtitle);
 
+  const badgeHtml = `<span class="badge${item.winner ? " winner" : ""}">${item.winner ? "Winner" : "Nominee"}</span>`;
+
   card.innerHTML = `
-    <div class="card-eyebrow">
-      <span class="card-year">${escapeHtml(item.ceremonyLabel || "")}</span>
-      <span class="badge${item.winner ? " winner" : ""}">
-        ${item.winner ? "Winner" : "Nominee"}
-      </span>
-    </div>
+    ${
+      isNested
+        ? ""
+        : `<div class="card-eyebrow">
+            <span class="card-year">${escapeHtml(item.ceremonyLabel || "")}</span>
+            ${badgeHtml}
+          </div>`
+    }
     <div class="card-top">
       <div>
         <h3 class="card-title">${escapeHtml(cardTitle)}</h3>
         ${cardSub ? `<p class="card-sub">${escapeHtml(cardSub)}</p>` : ""}
       </div>
+      ${isNested ? badgeHtml : ""}
     </div>
     <div class="card-details">
       <div class="card-details-inner">
@@ -833,8 +839,14 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   `;
 
   const toggleCard = () => {
-    state.expandedId = state.expandedId === item.id ? null : item.id;
-    card.classList.toggle("expanded", state.expandedId === item.id);
+    const willExpand = state.expandedId !== expandKey;
+    for (const openCard of els.stage.querySelectorAll(".nominee-card.expanded")) {
+      openCard.classList.remove("expanded");
+    }
+    state.expandedId = willExpand ? expandKey : null;
+    if (willExpand) {
+      card.classList.add("expanded");
+    }
   };
 
   card.addEventListener("click", (e) => {
