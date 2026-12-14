@@ -46,7 +46,6 @@ const DEMO_CEREMONIES = [
 const resultsCache = new Map();
 const navHistory = [];
 let filmCreditsMap = new Map();
-let filmCreditsLower = new Map();
 
 const state = {
   apiKey: localStorage.getItem(STORAGE_KEY) || "",
@@ -551,19 +550,17 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261214v");
+    const res = await fetch("./oscars-data.json?v=20261214w");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
-    filmCreditsLower = new Map();
     if (payload.filmCredits && typeof payload.filmCredits === "object") {
-      for (const [film, names] of Object.entries(payload.filmCredits)) {
-        const arr = asArray(names).map((n) => String(n));
-        filmCreditsMap.set(film, arr);
-        filmCreditsLower.set(
-          film,
-          arr.map((n) => n.toLowerCase())
-        );
+      for (const [film, entries] of Object.entries(payload.filmCredits)) {
+        const parsed = asArray(entries).map((raw) => {
+          const [name, role = ""] = String(raw).split("\t");
+          return { name, nameLower: name.toLowerCase(), role };
+        });
+        filmCreditsMap.set(film, parsed);
       }
     }
     const baseCeremonies = (payload.ceremonies || []).map((c) => ({
@@ -740,10 +737,10 @@ function renderStage() {
 
   // Fallback: if no direct Oscar nomination match, check TMDB filmCredits for a person match
   if (!detectedPerson && query) {
-    for (const names of filmCreditsMap.values()) {
-      const match = names.find((n) => n.toLowerCase().includes(query));
+    for (const credits of filmCreditsMap.values()) {
+      const match = credits.find((c) => c.nameLower.includes(query));
       if (match) {
-        detectedPerson = match;
+        detectedPerson = match.name;
         break;
       }
     }
@@ -775,12 +772,13 @@ function renderStage() {
         const filmKey = `${item.ceremonyId || item.ceremonyLabel}|${item.workTitle}`;
         if (directFilmKeys.has(filmKey)) continue;
 
-        const credits = filmCreditsLower.get(item.workTitle);
-        if (!credits || !credits.some((n) => n.includes(personQuery))) continue;
+        const credits = filmCreditsMap.get(item.workTitle);
+        const match = credits && credits.find((c) => c.nameLower.includes(personQuery));
+        if (!match) continue;
 
         const existing = bestCreditByFilm.get(filmKey);
         if (!existing || (!existing.item.winner && item.winner)) {
-          bestCreditByFilm.set(filmKey, { item, category: g.category });
+          bestCreditByFilm.set(filmKey, { item, category: g.category, creditRole: match.role });
         }
       }
     }
@@ -803,7 +801,7 @@ function renderStage() {
     return;
   }
 
-function createCardElement(item, categoryName, { isPersonSearch = false, delayIndex = 0, isNested = false, isFilmCredit = false } = {}) {
+function createCardElement(item, categoryName, { isPersonSearch = false, delayIndex = 0, isNested = false, creditRole = "" } = {}) {
   const card = document.createElement("div");
   card.setAttribute("role", "button");
   card.setAttribute("tabindex", "0");
@@ -891,7 +889,9 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
 
   const cardTitle = isPersonSearch ? item.workTitle || item.title : item.title;
   let cardSub = "";
-  if (isPersonSearch) {
+  if (creditRole) {
+    cardSub = creditRole;
+  } else if (isPersonSearch) {
     cardSub = songTitle || (characterName ? `as ${characterName}` : "");
   } else if (songTitle && creativePeople) {
     cardSub = `${songTitle} • ${creativePeople}`;
@@ -906,9 +906,6 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   }
 
   const badgeHtml = `<span class="badge${item.winner ? " winner" : ""}">${item.winner ? "Winner" : "Nominee"}</span>`;
-  const eyebrowBadgesHtml = isFilmCredit
-    ? `<div class="card-badges"><span class="badge badge-credit">Film Credit</span>${badgeHtml}</div>`
-    : badgeHtml;
 
   card.innerHTML = `
     ${
@@ -916,7 +913,7 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
         ? ""
         : `<div class="card-eyebrow">
             <span class="card-year">${escapeHtml(item.ceremonyLabel || "")}</span>
-            ${eyebrowBadgesHtml}
+            ${badgeHtml}
           </div>`
     }
     <div class="card-top">
@@ -1083,7 +1080,7 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
       if (cardIndex >= state.renderLimit) break;
       const card = createCardElement(cf.item, cf.category, {
         isPersonSearch: true,
-        isFilmCredit: true,
+        creditRole: cf.creditRole || "Credited",
         delayIndex: cardIndex,
       });
       cardIndex += 1;
