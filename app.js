@@ -63,6 +63,7 @@ const state = {
 };
 
 const els = {
+  brandResetBtn: document.getElementById("brand-reset-btn"),
   searchForm: document.getElementById("search-form"),
   searchInput: document.getElementById("search-input"),
   searchClearBtn: document.getElementById("search-clear-btn"),
@@ -1130,6 +1131,31 @@ els.searchClearBtn.addEventListener("click", () => {
   applySearch("");
 });
 
+function resetToDefault() {
+  const latest = state.ceremonies[0];
+  if (!latest) return;
+
+  navHistory.length = 0;
+  updateBackButton();
+
+  state.searchQuery = "";
+  state.activePersonSearch = "";
+  els.searchInput.value = "";
+  updateSearchClearButton();
+
+  state.winnersOnly = false;
+  els.winnersToggle.setAttribute("aria-pressed", "false");
+
+  state.selectedCategory = ALL_CATEGORIES;
+  state.expandedId = null;
+  state.renderLimit = 120;
+  state.selectedDecade = getDecade(latest.year);
+
+  selectCeremony(latest.id);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+els.brandResetBtn.addEventListener("click", resetToDefault);
 els.backBtn.addEventListener("click", goBack);
 
 els.winnersToggle.addEventListener("click", () => {

@@ -8,18 +8,22 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=20261214q" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=20261214r" />
 </head>
 <body>
   <div class="app-shell">
-    <header class="top-bar">
-      <div class="brand">
-        <span class="trophy-dot" aria-hidden="true">★</span>
-        <h1>Oscars Explorer</h1>
-      </div>
-    </header>
+    <div class="sticky-top">
+      <header class="top-bar">
+        <button id="brand-reset-btn" class="brand" type="button" aria-label="Reset to latest Oscars">
+          <span class="trophy-dot" aria-hidden="true">★</span>
+          <h1>Oscars Explorer</h1>
+        </button>
+      </header>
 
-    <section class="controls" aria-label="Filters">
+      <section class="controls" aria-label="Filters">
       <!-- Quick Search at the top -->
       <form id="search-form" class="toolbar">
         <label class="search-box">
@@ -108,10 +112,11 @@
         </button>
       </div>
     </section>
+    </div>
 
     <main id="stage" class="stage" aria-live="polite"></main>
   </div>
 
-  <script type="module" src="./app.js?v=20261214q"></script>
+  <script type="module" src="./app.js?v=20261214r"></script>
 </body>
 </html>
