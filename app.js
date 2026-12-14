@@ -1297,6 +1297,22 @@ function renderFiltersSummary() {
   els.filtersTitle.textContent = state.filtersCollapsed
     ? "Change Selections"
     : "Collapse Selections";
+  updateClearSelectionsButtons();
+}
+
+function updateClearSelectionsButtons() {
+  const hasSearch = state.searchQuery.trim().length > 0;
+  const fullRange =
+    state.yearMin === state.minBound &&
+    state.yearMax === state.maxBound &&
+    state.selectedDecade === ALL_DECADES;
+  const isCleared = hasSearch
+    ? fullRange && state.selectedCategory === ALL_CATEGORIES
+    : fullRange && state.selectedCategory === null;
+
+  for (const clearBtn of document.querySelectorAll("[data-clear-selections]")) {
+    clearBtn.hidden = isCleared;
+  }
 }
 
 function setFiltersCollapsed(collapsed) {
