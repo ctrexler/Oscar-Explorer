@@ -1,6 +1,7 @@
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
 const ALL_CATEGORIES = "All Categories";
+const ALL_DECADE_ID = "__ALL_DECADE__";
 
 const DEMO_CEREMONIES = [
   {
@@ -50,7 +51,6 @@ const state = {
   selectedCeremonyId: DEMO_CEREMONIES[0].id,
   selectedCategory: ALL_CATEGORIES,
   winnersOnly: false,
-  includeSpecial: false,
   searchQuery: "",
   expandedId: null,
   currentResults: DEMO_CEREMONIES[0].results,
@@ -61,7 +61,6 @@ const els = {
   sourceLabel: document.getElementById("data-source-label"),
   searchInput: document.getElementById("search-input"),
   winnersToggle: document.getElementById("winners-toggle"),
-  specialToggle: document.getElementById("special-toggle"),
   decadeRail: document.getElementById("decade-rail"),
   ceremonySummary: document.getElementById("ceremony-summary"),
   ceremonyRail: document.getElementById("ceremony-rail"),
@@ -101,109 +100,168 @@ async function fetchAwardDB(path) {
 }
 
 function normalizeResults(apiData) {
-  return (apiData.results || []).map((group) => {
-    const categoryName = group.category?.display_name || group.category?.name_exact || "Other";
-    const groupedMap = new Map();
+  return (apiData.results || [])
+    .filter((group) => (group.category?.kind || "competitive") === "competitive")
+    .map((group) => {
+      const categoryName = group.category?.display_name || group.category?.name_exact || "Other";
+      const groupedMap = new Map();
 
-    for (const rec of group.records || []) {
-      const unitId = rec.group_id || rec.id;
-      const works = (rec.works || []).map((w) => w.display_title || w.title).filter(Boolean);
-      const people = (rec.persons || rec.recipients || [])
-        .map((p) => p.display_name || p.name)
-        .filter(Boolean);
+      for (const rec of group.records || []) {
+        const unitId = rec.group_id || rec.id;
+        const works = (rec.works || []).map((w) => w.display_title || w.title).filter(Boolean);
+        const people = (rec.persons || rec.recipients || [])
+          .map((p) => p.display_name || p.name)
+          .filter(Boolean);
 
-      if (!groupedMap.has(unitId)) {
-        groupedMap.set(unitId, {
-          id: unitId,
-          works: new Set(works),
-          people: new Set(people),
-          namesAsListed: new Set(rec.name_as_listed ? [rec.name_as_listed] : []),
-          creditName: rec.credit_name || "",
-          detail: rec.detail || "",
-          kind: rec.kind || "",
-          citation: rec.citation || "",
-          note: rec.note || "",
-          exAequo: Boolean(rec.ex_aequo),
-          winner: Boolean(rec.is_winner),
+        if (!groupedMap.has(unitId)) {
+          groupedMap.set(unitId, {
+            id: unitId,
+            works: new Set(works),
+            people: new Set(people),
+            namesAsListed: new Set(rec.name_as_listed ? [rec.name_as_listed] : []),
+            creditName: rec.credit_name || "",
+            detail: rec.detail || "",
+            kind: rec.kind || "",
+            citation: rec.citation || "",
+            note: rec.note || "",
+            exAequo: Boolean(rec.ex_aequo),
+            winner: Boolean(rec.is_winner),
+          });
+        } else {
+          const existing = groupedMap.get(unitId);
+          works.forEach((w) => existing.works.add(w));
+          people.forEach((p) => existing.people.add(p));
+          if (rec.name_as_listed) existing.namesAsListed.add(rec.name_as_listed);
+          if (!existing.creditName && rec.credit_name) existing.creditName = rec.credit_name;
+          if (!existing.detail && rec.detail) existing.detail = rec.detail;
+          if (!existing.citation && rec.citation) existing.citation = rec.citation;
+          if (!existing.note && rec.note) existing.note = rec.note;
+          if (rec.ex_aequo) existing.exAequo = true;
+          if (rec.is_winner) existing.winner = true;
+        }
+      }
+
+      const entries = [...groupedMap.values()]
+        .map((u) => {
+          const workList = [...u.works];
+          const peopleList = [...u.people];
+          const listedList = [...u.namesAsListed];
+
+          const primaryTitle =
+            workList[0] ||
+            (listedList.length === 1 ? listedList[0] : "") ||
+            peopleList[0] ||
+            u.creditName ||
+            "Untitled";
+
+          const subParts = [];
+          const peopleText = u.creditName || peopleList.join(", ") || listedList.join(", ");
+          if (workList[0] && peopleText) {
+            subParts.push(peopleText);
+          } else if (u.creditName && u.creditName !== primaryTitle) {
+            subParts.push(u.creditName);
+          } else if (peopleList.length > 1) {
+            subParts.push(peopleList.join(", "));
+          }
+          if (u.detail) subParts.push(u.detail);
+
+          const details = [];
+          if (u.kind) details.push(`Type: ${u.kind}`);
+          if (u.creditName) details.push(`Credit: ${u.creditName}`);
+          if (u.citation) details.push(`Citation: ${u.citation}`);
+          if (u.note) details.push(u.note);
+          if (u.exAequo) details.push("Shared award (Ex Aequo)");
+
+          return {
+            id: u.id,
+            title: primaryTitle,
+            subtitle: subParts.join(" • ") || categoryName,
+            winner: u.winner,
+            details: details.length ? details : [`Category: ${categoryName}`],
+          };
+        })
+        .sort((a, b) => Number(b.winner) - Number(a.winner));
+
+      return { category: categoryName, entries };
+    })
+    .filter((g) => g.entries.some((e) => e.winner));
+}
+
+async function getCeremonyResults(ceremony) {
+  if (ceremony.results) return ceremony.results;
+  if (resultsCache.has(ceremony.id)) return resultsCache.get(ceremony.id);
+  const data = await fetchAwardDB(`/events/${ceremony.id}/results`);
+  const normalized = normalizeResults(data);
+  resultsCache.set(ceremony.id, normalized);
+  return normalized;
+}
+
+function mergeDecadeResults(ceremonies, resultsList) {
+  const byCategory = new Map();
+
+  ceremonies.forEach((ceremony, idx) => {
+    const groups = resultsList[idx] || [];
+    for (const g of groups) {
+      if (!byCategory.has(g.category)) {
+        byCategory.set(g.category, []);
+      }
+      const target = byCategory.get(g.category);
+      for (const item of g.entries) {
+        target.push({
+          ...item,
+          id: `${ceremony.id}:${item.id}`,
+          subtitle: `${ceremony.label} • ${item.subtitle}`,
         });
-      } else {
-        const existing = groupedMap.get(unitId);
-        works.forEach((w) => existing.works.add(w));
-        people.forEach((p) => existing.people.add(p));
-        if (rec.name_as_listed) existing.namesAsListed.add(rec.name_as_listed);
-        if (!existing.creditName && rec.credit_name) existing.creditName = rec.credit_name;
-        if (!existing.detail && rec.detail) existing.detail = rec.detail;
-        if (!existing.citation && rec.citation) existing.citation = rec.citation;
-        if (!existing.note && rec.note) existing.note = rec.note;
-        if (rec.ex_aequo) existing.exAequo = true;
-        if (rec.is_winner) existing.winner = true;
       }
     }
-
-    const entries = [...groupedMap.values()]
-      .map((u) => {
-        const workList = [...u.works];
-        const peopleList = [...u.people];
-        const listedList = [...u.namesAsListed];
-
-        const primaryTitle =
-          workList[0] ||
-          (listedList.length === 1 ? listedList[0] : "") ||
-          peopleList[0] ||
-          u.creditName ||
-          "Untitled";
-
-        const subParts = [];
-        const peopleText = u.creditName || peopleList.join(", ") || listedList.join(", ");
-        if (workList[0] && peopleText) {
-          subParts.push(peopleText);
-        } else if (u.creditName && u.creditName !== primaryTitle) {
-          subParts.push(u.creditName);
-        } else if (peopleList.length > 1) {
-          subParts.push(peopleList.join(", "));
-        }
-        if (u.detail) subParts.push(u.detail);
-
-        const details = [];
-        if (u.kind) details.push(`Type: ${u.kind}`);
-        if (u.creditName) details.push(`Credit: ${u.creditName}`);
-        if (u.citation) details.push(`Citation: ${u.citation}`);
-        if (u.note) details.push(u.note);
-        if (u.exAequo) details.push("Shared award (Ex Aequo)");
-
-        return {
-          id: u.id,
-          title: primaryTitle,
-          subtitle: subParts.join(" • ") || categoryName,
-          winner: u.winner,
-          details: details.length ? details : [`Category: ${categoryName}`],
-        };
-      })
-      .sort((a, b) => Number(b.winner) - Number(a.winner));
-
-    const categoryKind = group.category?.kind || "competitive";
-    return { category: categoryName, categoryKind, entries };
   });
+
+  return [...byCategory.entries()]
+    .map(([category, entries]) => ({
+      category,
+      entries: entries.sort((a, b) => Number(b.winner) - Number(a.winner)),
+    }))
+    .filter((g) => g.entries.some((e) => e.winner));
 }
 
 async function selectCeremony(ceremonyId) {
   state.selectedCeremonyId = ceremonyId;
   state.expandedId = null;
 
+  if (ceremonyId === ALL_DECADE_ID) {
+    const inDecade = state.ceremonies.filter((c) => getDecade(c.year) === state.selectedDecade);
+    const allCached = inDecade.every((c) => c.results || resultsCache.has(c.id));
+    if (!allCached) {
+      state.loadingResults = true;
+      render();
+    }
+
+    try {
+      const resultsList = await Promise.all(inDecade.map((c) => getCeremonyResults(c)));
+      if (state.selectedCeremonyId === ALL_DECADE_ID) {
+        state.currentResults = mergeDecadeResults(inDecade, resultsList);
+        state.loadingResults = false;
+        ensureValidCategory();
+        render();
+      }
+    } catch (err) {
+      state.loadingResults = false;
+      els.stage.innerHTML = `
+        <div class="status-box">
+          <strong>Could not load ${escapeHtml(state.selectedDecade)} ceremonies:</strong> ${escapeHtml(err.message)}
+        </div>
+      `;
+    }
+    return;
+  }
+
   const ceremony = state.ceremonies.find((c) => c.id === ceremonyId);
   if (!ceremony) return;
 
   state.selectedDecade = getDecade(ceremony.year);
 
-  if (ceremony.results) {
-    state.currentResults = ceremony.results;
-    ensureValidCategory();
-    render();
-    return;
-  }
-
-  if (resultsCache.has(ceremonyId)) {
-    state.currentResults = resultsCache.get(ceremonyId);
+  if (ceremony.results || resultsCache.has(ceremonyId)) {
+    state.currentResults = ceremony.results || resultsCache.get(ceremonyId);
     ensureValidCategory();
     render();
     return;
@@ -213,9 +271,7 @@ async function selectCeremony(ceremonyId) {
   render();
 
   try {
-    const data = await fetchAwardDB(`/events/${ceremonyId}/results`);
-    const normalized = normalizeResults(data);
-    resultsCache.set(ceremonyId, normalized);
+    const normalized = await getCeremonyResults(ceremony);
     if (state.selectedCeremonyId === ceremonyId) {
       state.currentResults = normalized;
       state.loadingResults = false;
@@ -293,6 +349,10 @@ function renderDecadeRail() {
     btn.textContent = dec;
     btn.addEventListener("click", () => {
       state.selectedDecade = dec;
+      if (state.selectedCeremonyId === ALL_DECADE_ID) {
+        selectCeremony(ALL_DECADE_ID);
+        return;
+      }
       const firstInDecade = state.ceremonies.find((c) => getDecade(c.year) === dec);
       if (firstInDecade && firstInDecade.id !== state.selectedCeremonyId) {
         selectCeremony(firstInDecade.id);
@@ -309,6 +369,13 @@ function renderCeremonyRail() {
   els.ceremonySummary.textContent = `${inDecade.length} in ${state.selectedDecade}`;
   els.ceremonyRail.innerHTML = "";
 
+  const allDecadeBtn = document.createElement("button");
+  allDecadeBtn.type = "button";
+  allDecadeBtn.className = `pill${state.selectedCeremonyId === ALL_DECADE_ID ? " active" : ""}`;
+  allDecadeBtn.textContent = `All ${state.selectedDecade}`;
+  allDecadeBtn.addEventListener("click", () => selectCeremony(ALL_DECADE_ID));
+  els.ceremonyRail.appendChild(allDecadeBtn);
+
   for (const ceremony of inDecade) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -320,8 +387,7 @@ function renderCeremonyRail() {
 }
 
 function getVisibleGroups() {
-  if (state.includeSpecial) return state.currentResults;
-  return state.currentResults.filter((g) => (g.categoryKind || "competitive") === "competitive");
+  return state.currentResults.filter((g) => g.entries.some((e) => e.winner));
 }
 
 function renderCategoryRail() {
@@ -437,19 +503,6 @@ els.searchInput.addEventListener("input", (e) => {
 els.winnersToggle.addEventListener("click", () => {
   state.winnersOnly = !state.winnersOnly;
   els.winnersToggle.setAttribute("aria-pressed", String(state.winnersOnly));
-  renderStage();
-});
-
-els.specialToggle.addEventListener("click", () => {
-  state.includeSpecial = !state.includeSpecial;
-  els.specialToggle.setAttribute("aria-pressed", String(state.includeSpecial));
-  if (!state.includeSpecial) {
-    const visible = getVisibleGroups();
-    if (!visible.some((g) => g.category === state.selectedCategory)) {
-      state.selectedCategory = ALL_CATEGORIES;
-    }
-  }
-  renderCategoryRail();
   renderStage();
 });
 

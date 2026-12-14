@@ -183,29 +183,35 @@ body {
 }
 
 .pill-rail {
-  display: flex;
+  display: grid;
   gap: 8px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  padding-bottom: 4px;
-  scrollbar-width: none;
 }
 
-.pill-rail::-webkit-scrollbar {
-  display: none;
+#decade-rail {
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+}
+
+#ceremony-rail {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+
+#category-rail {
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
 }
 
 .pill {
-  flex: 0 0 auto;
-  scroll-snap-align: start;
   min-height: 44px;
-  padding: 0 15px;
-  border-radius: 999px;
+  padding: 8px 10px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 500;
+  line-height: 1.25;
+  display: grid;
+  place-items: center;
+  text-align: center;
   cursor: pointer;
   touch-action: manipulation;
   transition:
@@ -217,7 +223,7 @@ body {
 
 .pill-rail.compact .pill {
   min-height: 36px;
-  padding: 0 12px;
+  padding: 6px 8px;
   font-size: 0.8rem;
 }
 
