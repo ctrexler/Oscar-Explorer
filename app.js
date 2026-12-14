@@ -542,7 +542,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json");
+    const res = await fetch("./oscars-data.json?v=20261214k");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     const baseCeremonies = (payload.ceremonies || []).map((c) => ({
