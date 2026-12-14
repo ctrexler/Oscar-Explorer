@@ -23,7 +23,7 @@
     </header>
 
     <section class="controls" aria-label="Filters">
-      <!-- Quick Search + Winners Toggle -->
+      <!-- Quick Search -->
       <div class="toolbar">
         <label class="search-box">
           <span class="search-icon" aria-hidden="true">⌕</span>
@@ -34,31 +34,54 @@
             autocomplete="off"
           />
         </label>
+      </div>
+
+      <!-- Collapsible Options Grids -->
+      <div class="filters-panel" id="filters-panel">
+        <button
+          id="filters-toggle"
+          class="filters-toggle"
+          type="button"
+          aria-expanded="true"
+          aria-controls="filters-body"
+        >
+          <span class="filters-toggle-text">
+            <span class="rail-title">Options</span>
+            <span class="filters-summary" id="filters-summary"></span>
+          </span>
+          <span class="chevron" aria-hidden="true">▾</span>
+        </button>
+
+        <div class="filters-body" id="filters-body">
+          <div class="filters-body-inner">
+            <div class="rail-header">
+              <span class="rail-title">Decade</span>
+              <span class="hint" id="ceremony-summary"></span>
+            </div>
+            <div id="decade-rail" class="pill-rail compact" role="tablist" aria-label="Decades"></div>
+
+            <div class="rail-header">
+              <span class="rail-title">Ceremony</span>
+              <span class="hint">Tap a year</span>
+            </div>
+            <div id="ceremony-rail" class="pill-rail" role="tablist" aria-label="Ceremonies"></div>
+
+            <div class="rail-header">
+              <span class="rail-title">Category</span>
+              <span class="hint">With winners</span>
+            </div>
+            <div id="category-rail" class="pill-rail" role="tablist" aria-label="Categories"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Always-accessible Quick Bar above cards -->
+      <div class="quick-bar">
+        <span class="hint" id="result-count"></span>
         <button id="winners-toggle" class="toggle-pill" type="button" aria-pressed="false">
           Winners Only
         </button>
       </div>
-
-      <!-- Decade Jump Rail -->
-      <div class="rail-header">
-        <span class="rail-title">Decade</span>
-        <span class="hint" id="ceremony-summary"></span>
-      </div>
-      <div id="decade-rail" class="pill-rail compact" role="tablist" aria-label="Decades"></div>
-
-      <!-- Ceremony Rail -->
-      <div class="rail-header">
-        <span class="rail-title">Ceremony</span>
-        <span class="hint">Tap a year</span>
-      </div>
-      <div id="ceremony-rail" class="pill-rail" role="tablist" aria-label="Ceremonies"></div>
-
-      <!-- Category Rail -->
-      <div class="rail-header">
-        <span class="rail-title">Category</span>
-        <span class="hint" id="result-count"></span>
-      </div>
-      <div id="category-rail" class="pill-rail" role="tablist" aria-label="Categories"></div>
     </section>
 
     <main id="stage" class="stage" aria-live="polite"></main>

@@ -167,6 +167,86 @@ body {
   color: var(--gold);
 }
 
+.filters-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(21, 21, 32, 0.72);
+  padding: 4px 12px;
+}
+
+.filters-toggle {
+  width: 100%;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: left;
+}
+
+.filters-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.filters-summary {
+  font-size: 0.84rem;
+  color: var(--gold);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  font-size: 1rem;
+  color: var(--muted);
+  transition: transform 0.26s var(--ease-out);
+  flex-shrink: 0;
+}
+
+.filters-panel.collapsed .chevron {
+  transform: rotate(-90deg);
+}
+
+.filters-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.28s var(--ease-out);
+}
+
+.filters-panel.collapsed .filters-body {
+  grid-template-rows: 0fr;
+}
+
+.filters-body-inner {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 10px;
+}
+
+.filters-panel.collapsed .filters-body-inner {
+  padding-bottom: 0;
+}
+
+.quick-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 0;
+}
+
 .rail-header {
   display: flex;
   justify-content: space-between;
@@ -277,6 +357,27 @@ body {
 .nominee-card.winner {
   border-color: rgba(230, 184, 76, 0.45);
   background: linear-gradient(160deg, rgba(230, 184, 76, 0.12), var(--surface) 60%);
+}
+
+.card-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.card-year {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(230, 184, 76, 0.3);
+  color: var(--gold);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .card-top {

@@ -51,6 +51,7 @@ const state = {
   selectedCeremonyId: DEMO_CEREMONIES[0].id,
   selectedCategory: ALL_CATEGORIES,
   winnersOnly: false,
+  filtersCollapsed: false,
   searchQuery: "",
   expandedId: null,
   currentResults: DEMO_CEREMONIES[0].results,
@@ -61,6 +62,9 @@ const els = {
   sourceLabel: document.getElementById("data-source-label"),
   searchInput: document.getElementById("search-input"),
   winnersToggle: document.getElementById("winners-toggle"),
+  filtersPanel: document.getElementById("filters-panel"),
+  filtersToggle: document.getElementById("filters-toggle"),
+  filtersSummary: document.getElementById("filters-summary"),
   decadeRail: document.getElementById("decade-rail"),
   ceremonySummary: document.getElementById("ceremony-summary"),
   ceremonyRail: document.getElementById("ceremony-rail"),
@@ -99,7 +103,12 @@ async function fetchAwardDB(path) {
   return res.json();
 }
 
-function normalizeResults(apiData) {
+function normalizeResults(apiData, fallbackLabel = "") {
+  const ev = apiData.event;
+  const ceremonyLabel = ev
+    ? `${ev.ordinal ? `${ev.ordinal}th` : ev.display_name} (${ev.event_year})`
+    : fallbackLabel;
+
   return (apiData.results || [])
     .filter((group) => (group.category?.kind || "competitive") === "competitive")
     .map((group) => {
@@ -174,6 +183,7 @@ function normalizeResults(apiData) {
 
           return {
             id: u.id,
+            ceremonyLabel,
             title: primaryTitle,
             subtitle: subParts.join(" • ") || categoryName,
             winner: u.winner,
@@ -188,10 +198,18 @@ function normalizeResults(apiData) {
 }
 
 async function getCeremonyResults(ceremony) {
-  if (ceremony.results) return ceremony.results;
+  if (ceremony.results) {
+    return ceremony.results.map((g) => ({
+      ...g,
+      entries: g.entries.map((e) => ({
+        ...e,
+        ceremonyLabel: e.ceremonyLabel || ceremony.label,
+      })),
+    }));
+  }
   if (resultsCache.has(ceremony.id)) return resultsCache.get(ceremony.id);
   const data = await fetchAwardDB(`/events/${ceremony.id}/results`);
-  const normalized = normalizeResults(data);
+  const normalized = normalizeResults(data, ceremony.label);
   resultsCache.set(ceremony.id, normalized);
   return normalized;
 }
@@ -210,7 +228,7 @@ function mergeDecadeResults(ceremonies, resultsList) {
         target.push({
           ...item,
           id: `${ceremony.id}:${item.id}`,
-          subtitle: `${ceremony.label} • ${item.subtitle}`,
+          ceremonyLabel: item.ceremonyLabel || ceremony.label,
         });
       }
     }
@@ -261,7 +279,7 @@ async function selectCeremony(ceremonyId) {
   state.selectedDecade = getDecade(ceremony.year);
 
   if (ceremony.results || resultsCache.has(ceremonyId)) {
-    state.currentResults = ceremony.results || resultsCache.get(ceremonyId);
+    state.currentResults = await getCeremonyResults(ceremony);
     ensureValidCategory();
     render();
     return;
@@ -402,6 +420,7 @@ function renderCategoryRail() {
     btn.addEventListener("click", () => {
       state.selectedCategory = cat;
       state.expandedId = null;
+      renderFiltersSummary();
       renderCategoryRail();
       renderStage();
     });
@@ -426,6 +445,7 @@ function renderStage() {
         return (
           item.title.toLowerCase().includes(query) ||
           item.subtitle.toLowerCase().includes(query) ||
+          (item.ceremonyLabel || "").toLowerCase().includes(query) ||
           g.category.toLowerCase().includes(query)
         );
       });
@@ -460,14 +480,17 @@ function renderStage() {
       cardIndex += 1;
 
       card.innerHTML = `
+        <div class="card-eyebrow">
+          <span class="card-year">${escapeHtml(item.ceremonyLabel || "")}</span>
+          <span class="badge${item.winner ? " winner" : ""}">
+            ${item.winner ? "Winner" : "Nominee"}
+          </span>
+        </div>
         <div class="card-top">
           <div>
             <h3 class="card-title">${escapeHtml(item.title)}</h3>
             <p class="card-sub">${escapeHtml(item.subtitle)}</p>
           </div>
-          <span class="badge${item.winner ? " winner" : ""}">
-            ${item.winner ? "Winner" : "Nominee"}
-          </span>
         </div>
         <div class="card-details">
           <div class="card-details-inner">
@@ -488,12 +511,27 @@ function renderStage() {
   }
 }
 
+function renderFiltersSummary() {
+  const ceremonyText =
+    state.selectedCeremonyId === ALL_DECADE_ID
+      ? `All ${state.selectedDecade}`
+      : state.ceremonies.find((c) => c.id === state.selectedCeremonyId)?.label || state.selectedDecade;
+  els.filtersSummary.textContent = `${ceremonyText} • ${state.selectedCategory}`;
+}
+
 function render() {
+  renderFiltersSummary();
   renderDecadeRail();
   renderCeremonyRail();
   renderCategoryRail();
   renderStage();
 }
+
+els.filtersToggle.addEventListener("click", () => {
+  state.filtersCollapsed = !state.filtersCollapsed;
+  els.filtersPanel.classList.toggle("collapsed", state.filtersCollapsed);
+  els.filtersToggle.setAttribute("aria-expanded", String(!state.filtersCollapsed));
+});
 
 els.searchInput.addEventListener("input", (e) => {
   state.searchQuery = e.target.value;
