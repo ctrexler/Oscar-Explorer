@@ -65,8 +65,10 @@ const els = {
   winnersToggle: document.getElementById("winners-toggle"),
   filtersPanel: document.getElementById("filters-panel"),
   filtersToggle: document.getElementById("filters-toggle"),
+  filtersToggleBottom: document.getElementById("filters-toggle-bottom"),
   filtersTitle: document.getElementById("filters-title"),
   filtersSummary: document.getElementById("filters-summary"),
+  filtersSummaryBottom: document.getElementById("filters-summary-bottom"),
   decadeRail: document.getElementById("decade-rail"),
   ceremonySummary: document.getElementById("ceremony-summary"),
   ceremonyRail: document.getElementById("ceremony-rail"),
@@ -347,9 +349,18 @@ async function selectCeremony(ceremonyId) {
 }
 
 function ensureValidCategory() {
+  const visible = getVisibleGroups();
+  if (state.selectedDecade === ALL_DECADES) {
+    if (
+      state.selectedCategory === ALL_CATEGORIES ||
+      !visible.some((g) => g.category === state.selectedCategory)
+    ) {
+      state.selectedCategory = visible[0]?.category || ALL_CATEGORIES;
+    }
+    return;
+  }
   if (state.selectedCategory === ALL_CATEGORIES) return;
-  const exists = state.currentResults.some((g) => g.category === state.selectedCategory);
-  if (!exists) {
+  if (!visible.some((g) => g.category === state.selectedCategory)) {
     state.selectedCategory = ALL_CATEGORIES;
   }
 }
@@ -454,7 +465,9 @@ function getVisibleGroups() {
 }
 
 function renderCategoryRail() {
-  const categories = [ALL_CATEGORIES, ...getVisibleGroups().map((g) => g.category)];
+  const visibleNames = getVisibleGroups().map((g) => g.category);
+  const categories =
+    state.selectedDecade === ALL_DECADES ? visibleNames : [ALL_CATEGORIES, ...visibleNames];
   els.categoryRail.innerHTML = "";
 
   for (const cat of categories) {
@@ -563,10 +576,20 @@ function renderFiltersSummary() {
         ? "All Decades"
         : `All ${state.selectedDecade}`
       : state.ceremonies.find((c) => c.id === state.selectedCeremonyId)?.label || state.selectedDecade;
-  els.filtersSummary.textContent = `${ceremonyText} • ${state.selectedCategory}`;
+  const summary = `${ceremonyText} • ${state.selectedCategory}`;
+  els.filtersSummary.textContent = summary;
+  els.filtersSummaryBottom.textContent = summary;
   els.filtersTitle.textContent = state.filtersCollapsed
     ? "Change Selections"
     : "Collapse Selections";
+}
+
+function toggleFiltersPanel() {
+  state.filtersCollapsed = !state.filtersCollapsed;
+  els.filtersPanel.classList.toggle("collapsed", state.filtersCollapsed);
+  els.filtersToggle.setAttribute("aria-expanded", String(!state.filtersCollapsed));
+  els.filtersToggleBottom.setAttribute("aria-expanded", String(!state.filtersCollapsed));
+  renderFiltersSummary();
 }
 
 function render() {
@@ -577,12 +600,8 @@ function render() {
   renderStage();
 }
 
-els.filtersToggle.addEventListener("click", () => {
-  state.filtersCollapsed = !state.filtersCollapsed;
-  els.filtersPanel.classList.toggle("collapsed", state.filtersCollapsed);
-  els.filtersToggle.setAttribute("aria-expanded", String(!state.filtersCollapsed));
-  renderFiltersSummary();
-});
+els.filtersToggle.addEventListener("click", toggleFiltersPanel);
+els.filtersToggleBottom.addEventListener("click", toggleFiltersPanel);
 
 els.searchInput.addEventListener("input", (e) => {
   state.searchQuery = e.target.value;
