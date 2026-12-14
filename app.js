@@ -54,6 +54,7 @@ const state = {
   winnersOnly: false,
   filtersCollapsed: false,
   searchQuery: "",
+  renderLimit: 120,
   expandedId: null,
   currentResults: DEMO_CEREMONIES[0].results,
   loadingResults: false,
@@ -61,6 +62,7 @@ const state = {
 
 const els = {
   sourceLabel: document.getElementById("data-source-label"),
+  searchForm: document.getElementById("search-form"),
   searchInput: document.getElementById("search-input"),
   searchClearBtn: document.getElementById("search-clear-btn"),
   winnersToggle: document.getElementById("winners-toggle"),
@@ -707,6 +709,8 @@ function renderStage() {
 
   let cardIndex = 0;
   for (const group of groups) {
+    if (cardIndex >= state.renderLimit) break;
+
     if (state.selectedCategory === ALL_CATEGORIES) {
       const heading = document.createElement("h2");
       heading.className = "category-heading";
@@ -715,6 +719,7 @@ function renderStage() {
     }
 
     for (const item of group.entries) {
+      if (cardIndex >= state.renderLimit) break;
       const card = document.createElement("div");
       card.setAttribute("role", "button");
       card.setAttribute("tabindex", "0");
@@ -855,14 +860,29 @@ function renderStage() {
       els.stage.appendChild(card);
     }
   }
+
+  if (totalCount > state.renderLimit) {
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "show-more-btn";
+    const remaining = totalCount - state.renderLimit;
+    moreBtn.textContent = `Show ${Math.min(120, remaining)} more (${remaining} remaining)`;
+    moreBtn.addEventListener("click", () => {
+      state.renderLimit += 120;
+      renderStage();
+    });
+    els.stage.appendChild(moreBtn);
+  }
 }
 
 function updateSearchClearButton() {
-  els.searchClearBtn.hidden = state.searchQuery.trim().length === 0;
+  const hasText = els.searchInput.value.trim().length > 0 || state.searchQuery.trim().length > 0;
+  els.searchClearBtn.hidden = !hasText;
 }
 
 function applySearch(query, { switchToAll = false } = {}) {
   state.searchQuery = query;
+  state.renderLimit = 120;
   els.searchInput.value = query;
   updateSearchClearButton();
 
@@ -924,10 +944,14 @@ els.filtersToggleBottom.addEventListener("click", () => {
   }
 });
 
-els.searchInput.addEventListener("input", (e) => {
-  const prevEmpty = state.searchQuery.trim().length === 0;
-  const nextVal = e.target.value;
-  applySearch(nextVal, { switchToAll: prevEmpty && nextVal.trim().length > 0 });
+els.searchInput.addEventListener("input", () => {
+  updateSearchClearButton();
+});
+
+els.searchForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = els.searchInput.value;
+  applySearch(q, { switchToAll: q.trim().length > 0 });
 });
 
 els.searchClearBtn.addEventListener("click", () => {
