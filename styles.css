@@ -509,6 +509,67 @@ body {
   font-weight: 600;
 }
 
+.related-cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.related-cat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.related-cat-box.winner {
+  border-color: rgba(230, 184, 76, 0.48);
+  background: rgba(230, 184, 76, 0.09);
+}
+
+.related-cat-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.related-cat-box.winner .related-cat-btn {
+  color: var(--gold);
+}
+
+.related-people-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.person-chip {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(11, 11, 16, 0.55);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s var(--ease-out), border-color 0.18s ease;
+}
+
+.person-chip:active {
+  transform: scale(0.95);
+}
+
 .status-box {
   padding: 20px;
   border-radius: var(--radius);

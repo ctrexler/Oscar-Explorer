@@ -206,7 +206,7 @@ function normalizeResults(apiData, fallbackLabel = "", fallbackCeremonyId = "") 
     })
     .filter((g) => g.entries.some((e) => e.winner));
 
-  // Build film -> all categories won/nominated in this ceremony
+  // Build film -> all categories won/nominated (with people) in this ceremony
   const filmMap = new Map();
   for (const g of groups) {
     for (const entry of g.entries) {
@@ -218,8 +218,15 @@ function normalizeResults(apiData, fallbackLabel = "", fallbackCeremonyId = "") 
       const existing = list.find((item) => item.category === g.category);
       if (existing) {
         if (entry.winner) existing.winner = true;
+        for (const p of entry.people || []) {
+          if (!existing.people.includes(p)) existing.people.push(p);
+        }
       } else {
-        list.push({ category: g.category, winner: entry.winner });
+        list.push({
+          category: g.category,
+          winner: entry.winner,
+          people: [...(entry.people || [])],
+        });
       }
     }
   }
@@ -315,7 +322,9 @@ async function selectCeremony(ceremonyId) {
   state.expandedId = null;
 
   if (ceremonyId === ALL_DECADE_ID) {
-    enableWinnersOnly();
+    if (!state.searchQuery.trim()) {
+      enableWinnersOnly();
+    }
     const targetCeremonies = getCeremoniesForSelection();
     const allCached = targetCeremonies.every((c) => c.results || resultsCache.has(c.id));
     if (!allCached) {
@@ -592,39 +601,57 @@ function renderStage() {
       card.style.animationDelay = `${Math.min(cardIndex, 12) * 32}ms`;
       cardIndex += 1;
 
-      const peopleHtml =
-        item.people && item.people.length
-          ? `
-            <div class="detail-group">
-              <span class="detail-label">${item.winner ? "Winners" : "Nominees"}</span>
-              <div class="detail-chips">
-                ${item.people
-                  .map(
-                    (person) =>
-                      `<button type="button" class="detail-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
-                  )
-                  .join("")}
-              </div>
-            </div>
-          `
-          : "";
-
       const categoriesHtml =
         item.relatedCategories && item.relatedCategories.length
           ? `
             <div class="detail-group">
               <span class="detail-label">${escapeHtml(item.workTitle || "Film")} in ${escapeHtml(item.ceremonyLabel || "this ceremony")}</span>
-              <div class="detail-chips">
+              <div class="related-cat-list">
                 ${item.relatedCategories
                   .map(
-                    (rc) =>
-                      `<button type="button" class="detail-chip${rc.winner ? " winner" : ""}" data-action="category" data-ceremony-id="${escapeHtml(item.ceremonyId || "")}" data-category="${escapeHtml(rc.category)}" data-winner="${rc.winner ? "1" : "0"}">${rc.winner ? "★ " : ""}${escapeHtml(rc.category)}</button>`
+                    (rc) => `
+                      <div class="related-cat-box${rc.winner ? " winner" : ""}">
+                        <button
+                          type="button"
+                          class="related-cat-btn"
+                          data-action="category"
+                          data-ceremony-id="${escapeHtml(item.ceremonyId || "")}"
+                          data-category="${escapeHtml(rc.category)}"
+                          data-winner="${rc.winner ? "1" : "0"}"
+                        >${rc.winner ? "★ " : ""}${escapeHtml(rc.category)}</button>
+                        ${
+                          rc.people && rc.people.length
+                            ? `<div class="related-people-chips">
+                                ${rc.people
+                                  .map(
+                                    (person) =>
+                                      `<button type="button" class="person-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
+                                  )
+                                  .join("")}
+                              </div>`
+                            : ""
+                        }
+                      </div>
+                    `
                   )
                   .join("")}
               </div>
             </div>
           `
-          : "";
+          : item.people && item.people.length
+            ? `
+              <div class="detail-group">
+                <div class="related-people-chips">
+                  ${item.people
+                    .map(
+                      (person) =>
+                        `<button type="button" class="person-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
+                    )
+                    .join("")}
+                </div>
+              </div>
+            `
+            : "";
 
       const notesHtml =
         item.notes && item.notes.length
@@ -647,7 +674,6 @@ function renderStage() {
         <div class="card-details">
           <div class="card-details-inner">
             <div class="card-details-content">
-              ${peopleHtml}
               ${categoriesHtml}
               ${notesHtml}
             </div>
@@ -661,7 +687,7 @@ function renderStage() {
       };
 
       card.addEventListener("click", (e) => {
-        const chip = e.target.closest(".detail-chip");
+        const chip = e.target.closest("[data-action]");
         if (chip) {
           e.stopPropagation();
           if (chip.dataset.action === "person") {
@@ -670,11 +696,10 @@ function renderStage() {
             els.searchInput.value = person;
             state.winnersOnly = false;
             els.winnersToggle.setAttribute("aria-pressed", "false");
+            state.selectedDecade = ALL_DECADES;
             state.selectedCategory = ALL_CATEGORIES;
             state.expandedId = null;
-            renderFiltersSummary();
-            renderCategoryRail();
-            renderStage();
+            selectCeremony(ALL_DECADE_ID);
             window.scrollTo({ top: 0, behavior: "smooth" });
           } else if (chip.dataset.action === "category") {
             const targetCat = chip.dataset.category || ALL_CATEGORIES;
