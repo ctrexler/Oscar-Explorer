@@ -820,16 +820,26 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
       ? `<div class="detail-group">${remainingNotes.map((n) => `<div>${escapeHtml(n)}</div>`).join("")}</div>`
       : "";
 
+  const creativePeople =
+    !isPersonCategory(categoryName) && showChipsForCategory(categoryName)
+      ? splitPeopleNames(item.people).join(", ")
+      : "";
+
   const cardTitle = isPersonSearch ? item.workTitle || item.title : item.title;
-  const cardSub =
-    songTitle ||
-    (isPersonSearch
-      ? characterName
-        ? `as ${characterName}`
-        : ""
-      : characterName && item.subtitle
-        ? `${item.subtitle} • as ${characterName}`
-        : item.subtitle || characterName);
+  let cardSub = "";
+  if (isPersonSearch) {
+    cardSub = songTitle || (characterName ? `as ${characterName}` : "");
+  } else if (songTitle && creativePeople) {
+    cardSub = `${songTitle} • ${creativePeople}`;
+  } else if (songTitle) {
+    cardSub = songTitle;
+  } else if (creativePeople) {
+    cardSub = creativePeople;
+  } else if (characterName && item.subtitle) {
+    cardSub = `${item.subtitle} • as ${characterName}`;
+  } else {
+    cardSub = item.subtitle || characterName;
+  }
 
   const badgeHtml = `<span class="badge${item.winner ? " winner" : ""}">${item.winner ? "Winner" : "Nominee"}</span>`;
 
