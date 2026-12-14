@@ -122,6 +122,20 @@ function isPersonCategory(categoryName) {
   return /\b(actor|actress|directing|director|performer)\b/i.test(categoryName);
 }
 
+function splitPeopleNames(peopleList) {
+  const out = [];
+  for (const raw of asArray(peopleList)) {
+    const parts = String(raw)
+      .split(/\s*,\s*|\s+and\s+/i)
+      .map((s) => s.trim())
+      .filter((s) => s && !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(s));
+    for (const p of parts) {
+      if (!out.includes(p)) out.push(p);
+    }
+  }
+  return out;
+}
+
 function normalizeResults(apiData, fallbackLabel = "", fallbackCeremonyId = "") {
   const ev = apiData.event;
   const ceremonyId = ev?.id || fallbackCeremonyId;
@@ -714,8 +728,11 @@ function renderStage() {
               <span class="detail-label">${escapeHtml(item.workTitle || "Film")} in ${escapeHtml(item.ceremonyLabel || "this ceremony")}</span>
               <div class="related-cat-list">
                 ${item.relatedCategories
-                  .map(
-                    (rc) => `
+                  .map((rc) => {
+                    const catPeople = isPersonCategory(rc.category)
+                      ? splitPeopleNames(rc.people)
+                      : [];
+                    return `
                       <div class="related-cat-box${rc.winner ? " winner" : ""}">
                         <button
                           type="button"
@@ -726,9 +743,9 @@ function renderStage() {
                           data-winner="${rc.winner ? "1" : "0"}"
                         >${rc.winner ? "★ " : ""}${escapeHtml(rc.category)}</button>
                         ${
-                          rc.people && rc.people.length
+                          catPeople.length
                             ? `<div class="related-people-chips">
-                                ${rc.people
+                                ${catPeople
                                   .map(
                                     (person) =>
                                       `<button type="button" class="person-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
@@ -738,17 +755,17 @@ function renderStage() {
                             : ""
                         }
                       </div>
-                    `
-                  )
+                    `;
+                  })
                   .join("")}
               </div>
             </div>
           `
-          : item.people && item.people.length
+          : isPersonCategory(group.category) && splitPeopleNames(item.people).length
             ? `
               <div class="detail-group">
                 <div class="related-people-chips">
-                  ${item.people
+                  ${splitPeopleNames(item.people)
                     .map(
                       (person) =>
                         `<button type="button" class="person-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
