@@ -138,6 +138,28 @@ body {
   color: var(--muted);
 }
 
+.search-box input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-clear-btn {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(230, 184, 76, 0.35);
+  background: var(--surface-elevated);
+  color: var(--gold);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.search-clear-btn[hidden] {
+  display: none;
+}
+
 .toggle-pill {
   flex-shrink: 0;
   min-height: 44px;
@@ -549,18 +571,20 @@ body {
 .related-people-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+  margin-top: 2px;
 }
 
 .person-chip {
-  min-height: 30px;
-  padding: 4px 10px;
+  min-height: 34px;
+  padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(11, 11, 16, 0.55);
   color: var(--text);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.25;
   cursor: pointer;
   touch-action: manipulation;
   transition: transform 0.14s var(--ease-out), border-color 0.18s ease;

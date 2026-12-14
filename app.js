@@ -62,6 +62,7 @@ const state = {
 const els = {
   sourceLabel: document.getElementById("data-source-label"),
   searchInput: document.getElementById("search-input"),
+  searchClearBtn: document.getElementById("search-clear-btn"),
   winnersToggle: document.getElementById("winners-toggle"),
   filtersPanel: document.getElementById("filters-panel"),
   filtersToggle: document.getElementById("filters-toggle"),
@@ -796,15 +797,7 @@ function renderStage() {
         if (chip) {
           e.stopPropagation();
           if (chip.dataset.action === "person") {
-            const person = chip.dataset.person || "";
-            state.searchQuery = person;
-            els.searchInput.value = person;
-            state.winnersOnly = false;
-            els.winnersToggle.setAttribute("aria-pressed", "false");
-            state.selectedDecade = ALL_DECADES;
-            state.selectedCategory = ALL_CATEGORIES;
-            state.expandedId = null;
-            selectCeremony(ALL_DECADE_ID);
+            applySearch(chip.dataset.person || "", { switchToAll: true });
             window.scrollTo({ top: 0, behavior: "smooth" });
           } else if (chip.dataset.action === "category") {
             const targetCat = chip.dataset.category || ALL_CATEGORIES;
@@ -812,6 +805,7 @@ function renderStage() {
             const isWin = chip.dataset.winner === "1";
             state.searchQuery = "";
             els.searchInput.value = "";
+            updateSearchClearButton();
             if (!isWin && state.winnersOnly) {
               state.winnersOnly = false;
               els.winnersToggle.setAttribute("aria-pressed", "false");
@@ -842,6 +836,34 @@ function renderStage() {
       els.stage.appendChild(card);
     }
   }
+}
+
+function updateSearchClearButton() {
+  els.searchClearBtn.hidden = state.searchQuery.trim().length === 0;
+}
+
+function applySearch(query, { switchToAll = false } = {}) {
+  state.searchQuery = query;
+  els.searchInput.value = query;
+  updateSearchClearButton();
+
+  if (switchToAll && query.trim().length > 0) {
+    state.winnersOnly = false;
+    els.winnersToggle.setAttribute("aria-pressed", "false");
+    state.selectedDecade = ALL_DECADES;
+    state.selectedCategory = ALL_CATEGORIES;
+    state.expandedId = null;
+    if (state.selectedCeremonyId !== ALL_DECADE_ID) {
+      selectCeremony(ALL_DECADE_ID);
+      return;
+    }
+  } else if (state.selectedDecade === ALL_DECADES) {
+    ensureValidCategory();
+  }
+
+  renderFiltersSummary();
+  renderCategoryRail();
+  renderStage();
 }
 
 function renderFiltersSummary() {
@@ -884,13 +906,13 @@ els.filtersToggleBottom.addEventListener("click", () => {
 });
 
 els.searchInput.addEventListener("input", (e) => {
-  state.searchQuery = e.target.value;
-  if (state.selectedDecade === ALL_DECADES) {
-    ensureValidCategory();
-    renderFiltersSummary();
-    renderCategoryRail();
-  }
-  renderStage();
+  const prevEmpty = state.searchQuery.trim().length === 0;
+  const nextVal = e.target.value;
+  applySearch(nextVal, { switchToAll: prevEmpty && nextVal.trim().length > 0 });
+});
+
+els.searchClearBtn.addEventListener("click", () => {
+  applySearch("");
 });
 
 els.winnersToggle.addEventListener("click", () => {
