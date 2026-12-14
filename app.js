@@ -116,13 +116,14 @@ function isPersonCategory(categoryName) {
   return /\b(actor|actress|directing|director|performer)\b/i.test(categoryName);
 }
 
-function normalizeResults(apiData, fallbackLabel = "") {
+function normalizeResults(apiData, fallbackLabel = "", fallbackCeremonyId = "") {
   const ev = apiData.event;
+  const ceremonyId = ev?.id || fallbackCeremonyId;
   const ceremonyLabel = ev
     ? `${ev.ordinal ? `${ev.ordinal}th` : ev.display_name} (${ev.event_year})`
     : fallbackLabel;
 
-  return (apiData.results || [])
+  const groups = (apiData.results || [])
     .filter((group) => (group.category?.kind || "competitive") === "competitive")
     .map((group) => {
       const categoryName = group.category?.display_name || group.category?.name_exact || "Other";
@@ -169,32 +170,34 @@ function normalizeResults(apiData, fallbackLabel = "") {
           const peopleList = [...u.people];
           const listedList = [...u.namesAsListed];
           const personFocused = isPersonCategory(categoryName);
-          const peopleText = peopleList.join(", ") || listedList.join(", ") || u.creditName;
+          const people = peopleList.length ? peopleList : listedList;
+          const peopleText = people.join(", ") || u.creditName;
+          const workTitle = workList[0] || "";
 
           const primaryTitle = personFocused
-            ? peopleText || workList[0] || "Untitled"
-            : workList[0] || peopleText || "Untitled";
+            ? peopleText || workTitle || "Untitled"
+            : workTitle || peopleText || "Untitled";
 
-          const subtitle = personFocused ? workList[0] || "" : "";
+          const subtitle = personFocused ? workTitle : "";
 
-          const details = [];
-          if (u.creditName) details.push(`Credit: ${u.creditName}`);
-          else if (!personFocused && peopleText && peopleText !== primaryTitle) {
-            details.push(`People: ${peopleText}`);
-          }
-          if (u.detail) details.push(`Detail: ${u.detail}`);
-          if (u.citation) details.push(`Citation: ${u.citation}`);
-          if (u.note) details.push(u.note);
-          if (u.exAequo) details.push("Shared award (Ex Aequo)");
+          const notes = [];
+          if (u.detail) notes.push(u.detail);
+          if (u.citation) notes.push(u.citation);
+          if (u.note) notes.push(u.note);
+          if (u.exAequo) notes.push("Shared award (Ex Aequo)");
 
           return {
             id: u.id,
+            ceremonyId,
             ceremonyLabel,
+            workTitle,
+            people,
             title: primaryTitle,
             subtitle,
             searchText: `${primaryTitle} ${subtitle} ${u.creditName} ${peopleText} ${workList.join(" ")}`,
             winner: u.winner,
-            details: details.length ? details : [`Category: ${categoryName}`],
+            notes,
+            relatedCategories: [],
           };
         })
         .sort((a, b) => Number(b.winner) - Number(a.winner));
@@ -202,6 +205,37 @@ function normalizeResults(apiData, fallbackLabel = "") {
       return { category: categoryName, entries };
     })
     .filter((g) => g.entries.some((e) => e.winner));
+
+  // Build film -> all categories won/nominated in this ceremony
+  const filmMap = new Map();
+  for (const g of groups) {
+    for (const entry of g.entries) {
+      if (!entry.workTitle) continue;
+      if (!filmMap.has(entry.workTitle)) {
+        filmMap.set(entry.workTitle, []);
+      }
+      const list = filmMap.get(entry.workTitle);
+      const existing = list.find((item) => item.category === g.category);
+      if (existing) {
+        if (entry.winner) existing.winner = true;
+      } else {
+        list.push({ category: g.category, winner: entry.winner });
+      }
+    }
+  }
+
+  for (const g of groups) {
+    for (const entry of g.entries) {
+      if (entry.workTitle && filmMap.has(entry.workTitle)) {
+        entry.relatedCategories = filmMap
+          .get(entry.workTitle)
+          .slice()
+          .sort((a, b) => Number(b.winner) - Number(a.winner));
+      }
+    }
+  }
+
+  return groups;
 }
 
 async function getCeremonyResults(ceremony) {
@@ -210,13 +244,14 @@ async function getCeremonyResults(ceremony) {
       ...g,
       entries: g.entries.map((e) => ({
         ...e,
+        ceremonyId: e.ceremonyId || ceremony.id,
         ceremonyLabel: e.ceremonyLabel || ceremony.label,
       })),
     }));
   }
   if (resultsCache.has(ceremony.id)) return resultsCache.get(ceremony.id);
   const data = await fetchAwardDB(`/events/${ceremony.id}/results`);
-  const normalized = normalizeResults(data, ceremony.label);
+  const normalized = normalizeResults(data, ceremony.label, ceremony.id);
   resultsCache.set(ceremony.id, normalized);
   return normalized;
 }
@@ -549,12 +584,52 @@ function renderStage() {
     }
 
     for (const item of group.entries) {
-      const card = document.createElement("button");
-      card.type = "button";
+      const card = document.createElement("div");
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
       const isExpanded = state.expandedId === item.id;
       card.className = `nominee-card${item.winner ? " winner" : ""}${isExpanded ? " expanded" : ""}`;
       card.style.animationDelay = `${Math.min(cardIndex, 12) * 32}ms`;
       cardIndex += 1;
+
+      const peopleHtml =
+        item.people && item.people.length
+          ? `
+            <div class="detail-group">
+              <span class="detail-label">${item.winner ? "Winners" : "Nominees"}</span>
+              <div class="detail-chips">
+                ${item.people
+                  .map(
+                    (person) =>
+                      `<button type="button" class="detail-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `
+          : "";
+
+      const categoriesHtml =
+        item.relatedCategories && item.relatedCategories.length
+          ? `
+            <div class="detail-group">
+              <span class="detail-label">${escapeHtml(item.workTitle || "Film")} in ${escapeHtml(item.ceremonyLabel || "this ceremony")}</span>
+              <div class="detail-chips">
+                ${item.relatedCategories
+                  .map(
+                    (rc) =>
+                      `<button type="button" class="detail-chip${rc.winner ? " winner" : ""}" data-action="category" data-ceremony-id="${escapeHtml(item.ceremonyId || "")}" data-category="${escapeHtml(rc.category)}" data-winner="${rc.winner ? "1" : "0"}">${rc.winner ? "★ " : ""}${escapeHtml(rc.category)}</button>`
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `
+          : "";
+
+      const notesHtml =
+        item.notes && item.notes.length
+          ? `<div class="detail-group">${item.notes.map((n) => `<div>${escapeHtml(n)}</div>`).join("")}</div>`
+          : "";
 
       card.innerHTML = `
         <div class="card-eyebrow">
@@ -572,15 +647,66 @@ function renderStage() {
         <div class="card-details">
           <div class="card-details-inner">
             <div class="card-details-content">
-              ${item.details.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}
+              ${peopleHtml}
+              ${categoriesHtml}
+              ${notesHtml}
             </div>
           </div>
         </div>
       `;
 
-      card.addEventListener("click", () => {
+      const toggleCard = () => {
         state.expandedId = state.expandedId === item.id ? null : item.id;
         card.classList.toggle("expanded", state.expandedId === item.id);
+      };
+
+      card.addEventListener("click", (e) => {
+        const chip = e.target.closest(".detail-chip");
+        if (chip) {
+          e.stopPropagation();
+          if (chip.dataset.action === "person") {
+            const person = chip.dataset.person || "";
+            state.searchQuery = person;
+            els.searchInput.value = person;
+            state.winnersOnly = false;
+            els.winnersToggle.setAttribute("aria-pressed", "false");
+            state.selectedCategory = ALL_CATEGORIES;
+            state.expandedId = null;
+            renderFiltersSummary();
+            renderCategoryRail();
+            renderStage();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } else if (chip.dataset.action === "category") {
+            const targetCat = chip.dataset.category || ALL_CATEGORIES;
+            const targetCeremonyId = chip.dataset.ceremonyId || "";
+            const isWin = chip.dataset.winner === "1";
+            state.searchQuery = "";
+            els.searchInput.value = "";
+            if (!isWin && state.winnersOnly) {
+              state.winnersOnly = false;
+              els.winnersToggle.setAttribute("aria-pressed", "false");
+            }
+            state.selectedCategory = targetCat;
+            state.expandedId = null;
+            if (targetCeremonyId && targetCeremonyId !== state.selectedCeremonyId) {
+              selectCeremony(targetCeremonyId);
+            } else {
+              renderFiltersSummary();
+              renderCategoryRail();
+              renderStage();
+            }
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return;
+        }
+        toggleCard();
+      });
+
+      card.addEventListener("keydown", (e) => {
+        if (e.target === card && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          toggleCard();
+        }
       });
 
       els.stage.appendChild(card);
