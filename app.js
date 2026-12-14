@@ -226,7 +226,10 @@ function normalizeResults(apiData, fallbackLabel = "", fallbackCeremonyId = "") 
     })
     .filter((g) => g.entries.some((e) => e.winner));
 
-  // Build film -> all categories won/nominated (with people) in this ceremony
+  return attachRelatedCategories(groups);
+}
+
+function attachRelatedCategories(groups) {
   const filmMap = new Map();
   for (const g of groups) {
     for (const entry of g.entries) {
@@ -238,14 +241,14 @@ function normalizeResults(apiData, fallbackLabel = "", fallbackCeremonyId = "") 
       const existing = list.find((item) => item.category === g.category);
       if (existing) {
         if (entry.winner) existing.winner = true;
-        for (const p of entry.people || []) {
+        for (const p of asArray(entry.people)) {
           if (!existing.people.includes(p)) existing.people.push(p);
         }
       } else {
         list.push({
           category: g.category,
           winner: entry.winner,
-          people: [...(entry.people || [])],
+          people: [...asArray(entry.people)],
         });
       }
     }
@@ -540,18 +543,17 @@ async function loadAllCeremonies() {
     const payload = await res.json();
     const baseCeremonies = (payload.ceremonies || []).map((c) => ({
       ...c,
-      results: asArray(c.results).map((g) => ({
-        ...g,
-        entries: asArray(g.entries).map((e) => ({
-          ...e,
-          people: asArray(e.people),
-          notes: asArray(e.notes),
-          relatedCategories: asArray(e.relatedCategories).map((rc) => ({
-            ...rc,
-            people: asArray(rc.people),
+      results: attachRelatedCategories(
+        asArray(c.results).map((g) => ({
+          ...g,
+          entries: asArray(g.entries).map((e) => ({
+            ...e,
+            people: asArray(e.people),
+            notes: asArray(e.notes),
+            relatedCategories: [],
           })),
-        })),
-      })),
+        }))
+      ),
     }));
     const cachedUpdates = await getCachedUpdates();
 
