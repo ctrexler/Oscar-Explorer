@@ -50,6 +50,10 @@ let filmCreditsMap = new Map();
 const state = {
   apiKey: localStorage.getItem(STORAGE_KEY) || "",
   ceremonies: DEMO_CEREMONIES,
+  minBound: 1929,
+  maxBound: 2026,
+  yearMin: 1929,
+  yearMax: 2026,
   selectedDecade: "2020s",
   selectedCeremonyId: DEMO_CEREMONIES[0].id,
   selectedCategory: ALL_CATEGORIES,
@@ -76,6 +80,10 @@ const els = {
   filtersTitle: document.getElementById("filters-title"),
   filtersSummary: document.getElementById("filters-summary"),
   filtersSummaryBottom: document.getElementById("filters-summary-bottom"),
+  yearRangeLabel: document.getElementById("year-range-label"),
+  yearRangeFill: document.getElementById("year-range-fill"),
+  yearMinInput: document.getElementById("year-min"),
+  yearMaxInput: document.getElementById("year-max"),
   personBanner: document.getElementById("person-banner"),
   decadeRail: document.getElementById("decade-rail"),
   ceremonySummary: document.getElementById("ceremony-summary"),
@@ -330,9 +338,14 @@ function mergeDecadeResults(ceremonies, resultsList) {
     .filter((g) => g.entries.some((e) => e.winner));
 }
 
+function getCeremoniesInRange() {
+  return state.ceremonies.filter((c) => c.year >= state.yearMin && c.year <= state.yearMax);
+}
+
 function getCeremoniesForSelection() {
-  if (state.selectedDecade === ALL_DECADES) return state.ceremonies;
-  return state.ceremonies.filter((c) => getDecade(c.year) === state.selectedDecade);
+  const inRange = getCeremoniesInRange();
+  if (state.selectedDecade === ALL_DECADES) return inRange;
+  return inRange.filter((c) => getDecade(c.year) === state.selectedDecade);
 }
 
 async function fetchCeremoniesBatched(ceremonies, onProgress) {
@@ -587,6 +600,11 @@ async function loadAllCeremonies() {
     state.ceremonies = [...mergedMap.values()].sort(
       (a, b) => b.year - a.year || b.id.localeCompare(a.id)
     );
+    const years = state.ceremonies.map((c) => c.year);
+    state.minBound = Math.min(...years);
+    state.maxBound = Math.max(...years);
+    state.yearMin = state.minBound;
+    state.yearMax = state.maxBound;
     state.selectedDecade = getDecade(state.ceremonies[0].year);
     await selectCeremony(state.ceremonies[0].id);
 
@@ -600,8 +618,28 @@ async function loadAllCeremonies() {
   }
 }
 
+function renderYearRange() {
+  els.yearMinInput.min = String(state.minBound);
+  els.yearMinInput.max = String(state.maxBound);
+  els.yearMaxInput.min = String(state.minBound);
+  els.yearMaxInput.max = String(state.maxBound);
+  els.yearMinInput.value = String(state.yearMin);
+  els.yearMaxInput.value = String(state.yearMax);
+  els.yearRangeLabel.textContent = `${state.yearMin} – ${state.yearMax}`;
+
+  const span = Math.max(1, state.maxBound - state.minBound);
+  const leftPct = ((state.yearMin - state.minBound) / span) * 100;
+  const rightPct = ((state.yearMax - state.minBound) / span) * 100;
+  els.yearRangeFill.style.left = `${leftPct}%`;
+  els.yearRangeFill.style.width = `${Math.max(0, rightPct - leftPct)}%`;
+}
+
 function renderDecadeRail() {
-  const decades = [ALL_DECADES, ...new Set(state.ceremonies.map((c) => getDecade(c.year)))];
+  const inRange = getCeremoniesInRange();
+  const decades = [ALL_DECADES, ...new Set(inRange.map((c) => getDecade(c.year)))];
+  if (!decades.includes(state.selectedDecade)) {
+    state.selectedDecade = ALL_DECADES;
+  }
   els.decadeRail.innerHTML = "";
   for (const dec of decades) {
     const btn = document.createElement("button");
@@ -614,7 +652,7 @@ function renderDecadeRail() {
         selectCeremony(ALL_DECADE_ID);
         return;
       }
-      const firstInDecade = state.ceremonies.find((c) => getDecade(c.year) === dec);
+      const firstInDecade = getCeremoniesInRange().find((c) => getDecade(c.year) === dec);
       if (firstInDecade && firstInDecade.id !== state.selectedCeremonyId) {
         selectCeremony(firstInDecade.id);
       } else {
@@ -1181,15 +1219,23 @@ function applySearch(query, { switchToAll = false, personName = "" } = {}) {
   if (switchToAll && query.trim().length > 0) {
     state.winnersOnly = false;
     els.winnersToggle.setAttribute("aria-pressed", "false");
+    state.yearMin = state.minBound;
+    state.yearMax = state.maxBound;
     state.selectedDecade = ALL_DECADES;
     state.selectedCategory = ALL_CATEGORIES;
     state.expandedId = null;
+    setFiltersCollapsed(true);
     if (state.selectedCeremonyId !== ALL_DECADE_ID) {
       selectCeremony(ALL_DECADE_ID);
       return;
     }
-  } else if (state.selectedDecade === ALL_DECADES) {
-    ensureValidCategory();
+  } else {
+    if (query.trim().length > 0) {
+      setFiltersCollapsed(true);
+    }
+    if (state.selectedDecade === ALL_DECADES) {
+      ensureValidCategory();
+    }
   }
 
   renderFiltersSummary();
@@ -1212,21 +1258,48 @@ function renderFiltersSummary() {
     : "Collapse Selections";
 }
 
-function toggleFiltersPanel() {
-  state.filtersCollapsed = !state.filtersCollapsed;
-  els.filtersPanel.classList.toggle("collapsed", state.filtersCollapsed);
-  els.filtersToggle.setAttribute("aria-expanded", String(!state.filtersCollapsed));
-  els.filtersToggleBottom.setAttribute("aria-expanded", String(!state.filtersCollapsed));
+function setFiltersCollapsed(collapsed) {
+  state.filtersCollapsed = collapsed;
+  els.filtersPanel.classList.toggle("collapsed", collapsed);
+  els.filtersToggle.setAttribute("aria-expanded", String(!collapsed));
+  els.filtersToggleBottom.setAttribute("aria-expanded", String(!collapsed));
   renderFiltersSummary();
 }
 
+function toggleFiltersPanel() {
+  setFiltersCollapsed(!state.filtersCollapsed);
+}
+
 function render() {
+  renderYearRange();
   renderFiltersSummary();
   renderDecadeRail();
   renderCeremonyRail();
   renderCategoryRail();
   renderStage();
 }
+
+function handleYearRangeInput(source) {
+  let minVal = Number(els.yearMinInput.value);
+  let maxVal = Number(els.yearMaxInput.value);
+  if (minVal > maxVal) {
+    if (source === "min") {
+      minVal = maxVal;
+      els.yearMinInput.value = String(minVal);
+    } else {
+      maxVal = minVal;
+      els.yearMaxInput.value = String(maxVal);
+    }
+  }
+  state.yearMin = minVal;
+  state.yearMax = maxVal;
+  state.selectedDecade = ALL_DECADES;
+  renderYearRange();
+  selectCeremony(ALL_DECADE_ID);
+}
+
+els.yearMinInput.addEventListener("input", () => handleYearRangeInput("min"));
+els.yearMaxInput.addEventListener("input", () => handleYearRangeInput("max"));
 
 els.filtersToggle.addEventListener("click", toggleFiltersPanel);
 els.filtersToggleBottom.addEventListener("click", () => {
@@ -1268,6 +1341,8 @@ function resetToDefault() {
   state.selectedCategory = ALL_CATEGORIES;
   state.expandedId = null;
   state.renderLimit = 120;
+  state.yearMin = state.minBound;
+  state.yearMax = state.maxBound;
   state.selectedDecade = getDecade(latest.year);
 
   selectCeremony(latest.id);
