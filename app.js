@@ -281,6 +281,7 @@ async function selectCeremony(ceremonyId) {
   state.expandedId = null;
 
   if (ceremonyId === ALL_DECADE_ID) {
+    enableWinnersOnly();
     const targetCeremonies = getCeremoniesForSelection();
     const allCached = targetCeremonies.every((c) => c.results || resultsCache.has(c.id));
     if (!allCached) {
@@ -348,9 +349,15 @@ async function selectCeremony(ceremonyId) {
   }
 }
 
+function enableWinnersOnly() {
+  state.winnersOnly = true;
+  els.winnersToggle.setAttribute("aria-pressed", "true");
+}
+
 function ensureValidCategory() {
   const visible = getVisibleGroups();
-  if (state.selectedDecade === ALL_DECADES) {
+  const hasSearch = state.searchQuery.trim().length > 0;
+  if (state.selectedDecade === ALL_DECADES && !hasSearch) {
     if (
       state.selectedCategory === ALL_CATEGORIES ||
       !visible.some((g) => g.category === state.selectedCategory)
@@ -466,8 +473,9 @@ function getVisibleGroups() {
 
 function renderCategoryRail() {
   const visibleNames = getVisibleGroups().map((g) => g.category);
-  const categories =
-    state.selectedDecade === ALL_DECADES ? visibleNames : [ALL_CATEGORIES, ...visibleNames];
+  const hasSearch = state.searchQuery.trim().length > 0;
+  const allowAllCategories = state.selectedDecade !== ALL_DECADES || hasSearch;
+  const categories = allowAllCategories ? [ALL_CATEGORIES, ...visibleNames] : visibleNames;
   els.categoryRail.innerHTML = "";
 
   for (const cat of categories) {
@@ -478,6 +486,9 @@ function renderCategoryRail() {
     btn.addEventListener("click", () => {
       state.selectedCategory = cat;
       state.expandedId = null;
+      if (cat === ALL_CATEGORIES) {
+        enableWinnersOnly();
+      }
       renderFiltersSummary();
       renderCategoryRail();
       renderStage();
@@ -605,6 +616,11 @@ els.filtersToggleBottom.addEventListener("click", toggleFiltersPanel);
 
 els.searchInput.addEventListener("input", (e) => {
   state.searchQuery = e.target.value;
+  if (state.selectedDecade === ALL_DECADES) {
+    ensureValidCategory();
+    renderFiltersSummary();
+    renderCategoryRail();
+  }
   renderStage();
 });
 
