@@ -53,9 +53,42 @@ body {
 }
 
 .top-bar {
+  position: relative;
+  min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.trivia-nav-btn {
+  position: absolute;
+  right: 0;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 184, 76, 0.55);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s var(--ease-out), background 0.18s ease;
+}
+
+.trivia-nav-btn:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 430px) {
+  .top-bar {
+    justify-content: flex-start;
+    padding-right: 92px;
+  }
+
+  .brand h1 {
+    font-size: 1.65rem;
+  }
 }
 
 .brand {
@@ -848,6 +881,286 @@ body {
   font-size: 0.92rem;
   line-height: 1.5;
   animation: cardEnter 0.25s var(--ease-out) both;
+}
+
+/* Trivia Game Mode */
+.trivia-view[hidden],
+.controls[hidden],
+.stage[hidden] {
+  display: none;
+}
+
+.trivia-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.trivia-setup-card,
+.trivia-summary-card,
+.trivia-question-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: cardEnter 0.3s var(--ease-out) both;
+}
+
+.trivia-hero {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.trivia-hero h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--gold);
+}
+
+.trivia-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.trivia-stat {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(11, 11, 16, 0.5);
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.trivia-stat-val {
+  font-size: 1.1rem;
+  font-weight: 750;
+  color: var(--gold);
+}
+
+.trivia-stat-lbl {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.trivia-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trivia-mini-link {
+  border: none;
+  background: transparent;
+  color: var(--gold);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.trivia-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 8px;
+}
+
+.trivia-start-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--gold);
+  background: linear-gradient(135deg, #f3d27a, #d89f2c);
+  color: #15120a;
+  font-size: 0.98rem;
+  font-weight: 750;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s var(--ease-out);
+}
+
+.trivia-start-btn:active {
+  transform: scale(0.97);
+}
+
+.trivia-play {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trivia-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.trivia-hud-right {
+  display: flex;
+  gap: 8px;
+}
+
+.trivia-pill-stat {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--gold);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.trivia-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.trivia-progress-fill {
+  height: 100%;
+  background: var(--gold);
+  border-radius: 999px;
+  transition: width 0.3s var(--ease-out);
+}
+
+.trivia-prompt {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.trivia-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trivia-option {
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.15s var(--ease-out), border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+  animation: cardEnter 0.28s var(--ease-out) both;
+}
+
+.trivia-option:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.trivia-option-title {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.trivia-option-sub {
+  margin-top: 3px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.trivia-option.correct {
+  border-color: #34d399;
+  background: rgba(52, 211, 153, 0.16);
+  animation: triviaPop 0.35s var(--ease-out);
+}
+
+.trivia-option.wrong {
+  border-color: #f87171;
+  background: rgba(248, 113, 113, 0.16);
+  animation: triviaShake 0.35s ease;
+}
+
+.trivia-option.dimmed {
+  opacity: 0.5;
+}
+
+.trivia-feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: cardEnter 0.25s var(--ease-out) both;
+}
+
+.trivia-fact {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(230, 184, 76, 0.35);
+  color: var(--text);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.trivia-final-score {
+  margin: 4px 0 0;
+  font-size: 2.2rem !important;
+}
+
+.trivia-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trivia-review-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(11, 11, 16, 0.45);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.trivia-review-item.correct {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.trivia-review-item.wrong {
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+.trivia-review-q {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.trivia-review-a {
+  color: var(--muted);
+}
+
+@keyframes triviaPop {
+  0% { transform: scale(0.97); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+@keyframes triviaShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
 }
 
 /* Bottom sheet dialog */

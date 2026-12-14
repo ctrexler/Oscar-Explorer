@@ -1,3 +1,5 @@
+import { createTriviaController } from "./trivia.js?v=20261214ab";
+
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
 const ALL_CATEGORIES = "All Categories";
@@ -70,6 +72,9 @@ const state = {
 
 const els = {
   brandResetBtn: document.getElementById("brand-reset-btn"),
+  triviaNavBtn: document.getElementById("trivia-nav-btn"),
+  explorerControls: document.getElementById("explorer-controls"),
+  triviaView: document.getElementById("trivia-view"),
   searchForm: document.getElementById("search-form"),
   searchInput: document.getElementById("search-input"),
   searchClearBtn: document.getElementById("search-clear-btn"),
@@ -1422,7 +1427,33 @@ els.searchClearBtn.addEventListener("click", () => {
   applySearch("");
 });
 
+let inTriviaMode = false;
+const trivia = createTriviaController({
+  container: els.triviaView,
+  getCeremonies: () => state.ceremonies,
+  getFilmCreditsMap: () => filmCreditsMap,
+});
+
+function setTriviaMode(enabled) {
+  inTriviaMode = enabled;
+  els.explorerControls.hidden = enabled;
+  els.stage.hidden = enabled;
+  els.triviaView.hidden = !enabled;
+  els.triviaNavBtn.textContent = enabled ? "← Explorer" : "★ Trivia";
+  if (enabled) {
+    trivia.open();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+els.triviaNavBtn.addEventListener("click", () => {
+  setTriviaMode(!inTriviaMode);
+});
+
 function resetToDefault() {
+  if (inTriviaMode) {
+    setTriviaMode(false);
+  }
   const latest = state.ceremonies[0];
   if (!latest) return;
 

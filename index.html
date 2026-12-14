@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261214aa" />
+  <link rel="stylesheet" href="./styles.css?v=20261214ab" />
 </head>
 <body>
   <div class="app-shell">
@@ -21,9 +21,10 @@
           <span class="trophy-dot" aria-hidden="true">★</span>
           <h1>Oscars Explorer</h1>
         </button>
+        <button id="trivia-nav-btn" class="trivia-nav-btn" type="button">★ Trivia</button>
       </header>
 
-      <section class="controls" aria-label="Filters">
+      <section id="explorer-controls" class="controls" aria-label="Filters">
       <!-- Quick Search at the top -->
       <form id="search-form" class="toolbar">
         <label class="search-box">
@@ -140,8 +141,9 @@
     </div>
 
     <main id="stage" class="stage" aria-live="polite"></main>
+    <main id="trivia-view" class="trivia-view" aria-live="polite" hidden></main>
   </div>
 
-  <script type="module" src="./app.js?v=20261214aa"></script>
+  <script type="module" src="./app.js?v=20261214ab"></script>
 </body>
 </html>
