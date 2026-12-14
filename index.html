@@ -23,7 +23,20 @@
     </header>
 
     <section class="controls" aria-label="Filters">
-      <!-- Collapsible Options Grids at the top -->
+      <!-- Quick Search at the top -->
+      <div class="toolbar">
+        <label class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Filter film, person, or category…"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+
+      <!-- Collapsible Options Grids -->
       <div class="filters-panel" id="filters-panel">
         <button
           id="filters-toggle"
@@ -62,24 +75,12 @@
         </div>
       </div>
 
-      <!-- Always-accessible Search + Winners Only bar above cards -->
-      <div class="toolbar">
-        <label class="search-box">
-          <span class="search-icon" aria-hidden="true">⌕</span>
-          <input
-            id="search-input"
-            type="search"
-            placeholder="Filter film, person, or category…"
-            autocomplete="off"
-          />
-        </label>
+      <!-- Always-accessible Quick Bar above cards -->
+      <div class="quick-bar">
+        <span class="hint" id="result-count"></span>
         <button id="winners-toggle" class="toggle-pill" type="button" aria-pressed="false">
           Winners Only
         </button>
-      </div>
-
-      <div class="quick-bar">
-        <span class="hint" id="result-count"></span>
       </div>
     </section>
 

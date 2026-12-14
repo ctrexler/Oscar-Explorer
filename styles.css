@@ -228,6 +228,7 @@ body {
 }
 
 .filters-body-inner {
+  min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -237,6 +238,7 @@ body {
 
 .filters-panel.collapsed .filters-body-inner {
   padding-bottom: 0;
+  visibility: hidden;
 }
 
 .quick-bar {
