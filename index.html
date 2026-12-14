@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b10" />
+  <title>Oscars Explorer — AwardDB</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="trophy-dot" aria-hidden="true">★</span>
+        <div>
+          <h1>Oscars Explorer</h1>
+          <p class="subtitle" id="data-source-label">Demo Data • Tap to explore</p>
+        </div>
+      </div>
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="API Settings">
+        API Key
+      </button>
+    </header>
+
+    <section class="controls" aria-label="Filters">
+      <!-- Quick Search + Winners Toggle -->
+      <div class="toolbar">
+        <label class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Filter film, person, or category…"
+            autocomplete="off"
+          />
+        </label>
+        <button id="winners-toggle" class="toggle-pill" type="button" aria-pressed="false">
+          Winners Only
+        </button>
+      </div>
+
+      <!-- Decade Jump Rail -->
+      <div class="rail-header">
+        <span class="rail-title">Decade</span>
+        <span class="hint" id="ceremony-summary"></span>
+      </div>
+      <div id="decade-rail" class="pill-rail compact" role="tablist" aria-label="Decades"></div>
+
+      <!-- Ceremony Rail -->
+      <div class="rail-header">
+        <span class="rail-title">Ceremony</span>
+        <span class="hint">Tap a year</span>
+      </div>
+      <div id="ceremony-rail" class="pill-rail" role="tablist" aria-label="Ceremonies"></div>
+
+      <!-- Category Rail -->
+      <div class="rail-header">
+        <span class="rail-title">Category</span>
+        <span class="hint" id="result-count"></span>
+      </div>
+      <div id="category-rail" class="pill-rail" role="tablist" aria-label="Categories"></div>
+    </section>
+
+    <main id="stage" class="stage" aria-live="polite"></main>
+  </div>
+
+  <!-- Settings / API Key Bottom Sheet -->
+  <dialog id="settings-dialog" class="sheet">
+    <form method="dialog" class="sheet-card" id="settings-form">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2>AwardDB API Connection</h2>
+      <p class="sheet-desc">
+        Enter your <code>awdb_...</code> key from <strong>awarddb.com</strong> to load all 98
+        Oscars ceremonies (1929–2026). Saved only in your browser's local storage.
+      </p>
+      <label class="field">
+        <span>API Key</span>
+        <input
+          id="api-key-input"
+          type="password"
+          placeholder="awdb_..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </label>
+      <div class="sheet-actions">
+        <button id="clear-key-btn" type="button" class="btn btn-ghost">Use Demo Data</button>
+        <button id="save-key-btn" type="submit" class="btn btn-primary">Save &amp; Load</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

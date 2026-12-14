@@ -1,0 +1,409 @@
+const AWARDDB_BASE = "https://awarddb.com/api/v1";
+const STORAGE_KEY = "awarddb_api_key";
+const ALL_CATEGORIES = "All Categories";
+
+const DEMO_CEREMONIES = [
+  {
+    id: "demo-97",
+    label: "97th (2025)",
+    year: 2025,
+    results: [
+      {
+        category: "Best Picture",
+        entries: [
+          { id: "d1", title: "Anora", subtitle: "Sean Baker, Alex Coco, Samantha Quan", winner: true, details: ["Category: Best Picture", "Demo entry — enter your API key for all 98 ceremonies"] },
+          { id: "d2", title: "The Brutalist", subtitle: "Brady Corbet, D.J. Gugenheim, et al.", winner: false, details: ["Category: Best Picture"] },
+          { id: "d3", title: "Conclave", subtitle: "Tessa Ross, Juliette Howell, Michael A. Jackman", winner: false, details: ["Category: Best Picture"] },
+        ],
+      },
+      {
+        category: "Best Director",
+        entries: [
+          { id: "d4", title: "Sean Baker", subtitle: "Anora", winner: true, details: ["Category: Best Director"] },
+          { id: "d5", title: "Brady Corbet", subtitle: "The Brutalist", winner: false, details: ["Category: Best Director"] },
+        ],
+      },
+    ],
+  },
+  {
+    id: "demo-96",
+    label: "96th (2024)",
+    year: 2024,
+    results: [
+      {
+        category: "Best Picture",
+        entries: [
+          { id: "d6", title: "Oppenheimer", subtitle: "Emma Thomas, Charles Roven, Christopher Nolan", winner: true, details: ["Category: Best Picture"] },
+          { id: "d7", title: "Poor Things", subtitle: "Ed Guiney, Andrew Lowe, Yorgos Lanthimos, Emma Stone", winner: false, details: ["Category: Best Picture"] },
+        ],
+      },
+    ],
+  },
+];
+
+const resultsCache = new Map();
+
+const state = {
+  apiKey: localStorage.getItem(STORAGE_KEY) || "",
+  ceremonies: DEMO_CEREMONIES,
+  selectedDecade: "2020s",
+  selectedCeremonyId: DEMO_CEREMONIES[0].id,
+  selectedCategory: ALL_CATEGORIES,
+  winnersOnly: false,
+  searchQuery: "",
+  expandedId: null,
+  currentResults: DEMO_CEREMONIES[0].results,
+  loadingResults: false,
+};
+
+const els = {
+  sourceLabel: document.getElementById("data-source-label"),
+  searchInput: document.getElementById("search-input"),
+  winnersToggle: document.getElementById("winners-toggle"),
+  decadeRail: document.getElementById("decade-rail"),
+  ceremonySummary: document.getElementById("ceremony-summary"),
+  ceremonyRail: document.getElementById("ceremony-rail"),
+  categoryRail: document.getElementById("category-rail"),
+  resultCount: document.getElementById("result-count"),
+  stage: document.getElementById("stage"),
+  settingsBtn: document.getElementById("settings-btn"),
+  settingsDialog: document.getElementById("settings-dialog"),
+  settingsForm: document.getElementById("settings-form"),
+  apiKeyInput: document.getElementById("api-key-input"),
+  clearKeyBtn: document.getElementById("clear-key-btn"),
+};
+
+function getDecade(year) {
+  return `${Math.floor(year / 10) * 10}s`;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+async function fetchAwardDB(path) {
+  const res = await fetch(`${AWARDDB_BASE}${path}`, {
+    headers: {
+      Authorization: `Bearer ${state.apiKey}`,
+      Accept: "application/json",
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+function normalizeResults(apiData) {
+  return (apiData.results || []).map((group) => {
+    const categoryName = group.category?.display_name || group.category?.name_exact || "Other";
+    const entries = (group.records || []).map((rec) => {
+      const works = (rec.works || []).map((w) => w.display_title || w.title).filter(Boolean);
+      const people = (rec.recipients || []).map((p) => p.display_name || p.name).filter(Boolean);
+
+      const primaryTitle =
+        works[0] || rec.name_as_listed || people[0] || rec.credit_name || "Untitled";
+      const subParts = [];
+      if (works[0] && (rec.credit_name || rec.name_as_listed || people.length)) {
+        subParts.push(rec.credit_name || people.join(", ") || rec.name_as_listed);
+      } else if (rec.credit_name && rec.credit_name !== primaryTitle) {
+        subParts.push(rec.credit_name);
+      }
+      if (rec.detail) subParts.push(rec.detail);
+
+      const details = [];
+      if (rec.kind) details.push(`Type: ${rec.kind}`);
+      if (rec.credit_name) details.push(`Credit: ${rec.credit_name}`);
+      if (rec.citation) details.push(`Citation: ${rec.citation}`);
+      if (rec.note) details.push(rec.note);
+      if (rec.ex_aequo) details.push("Shared award (Ex Aequo)");
+
+      return {
+        id: rec.id,
+        title: primaryTitle,
+        subtitle: subParts.join(" • ") || categoryName,
+        winner: Boolean(rec.is_winner),
+        details: details.length ? details : [`Category: ${categoryName}`],
+      };
+    });
+    return { category: categoryName, entries };
+  });
+}
+
+async function selectCeremony(ceremonyId) {
+  state.selectedCeremonyId = ceremonyId;
+  state.expandedId = null;
+
+  const ceremony = state.ceremonies.find((c) => c.id === ceremonyId);
+  if (!ceremony) return;
+
+  state.selectedDecade = getDecade(ceremony.year);
+
+  if (ceremony.results) {
+    state.currentResults = ceremony.results;
+    ensureValidCategory();
+    render();
+    return;
+  }
+
+  if (resultsCache.has(ceremonyId)) {
+    state.currentResults = resultsCache.get(ceremonyId);
+    ensureValidCategory();
+    render();
+    return;
+  }
+
+  state.loadingResults = true;
+  render();
+
+  try {
+    const data = await fetchAwardDB(`/events/${ceremonyId}/results`);
+    const normalized = normalizeResults(data);
+    resultsCache.set(ceremonyId, normalized);
+    if (state.selectedCeremonyId === ceremonyId) {
+      state.currentResults = normalized;
+      state.loadingResults = false;
+      ensureValidCategory();
+      render();
+    }
+  } catch (err) {
+    state.loadingResults = false;
+    els.stage.innerHTML = `
+      <div class="status-box">
+        <strong>Could not load ceremony:</strong> ${escapeHtml(err.message)}
+      </div>
+    `;
+  }
+}
+
+function ensureValidCategory() {
+  if (state.selectedCategory === ALL_CATEGORIES) return;
+  const exists = state.currentResults.some((g) => g.category === state.selectedCategory);
+  if (!exists) {
+    state.selectedCategory = ALL_CATEGORIES;
+  }
+}
+
+async function loadAllCeremonies() {
+  if (!state.apiKey) {
+    state.ceremonies = DEMO_CEREMONIES;
+    state.selectedDecade = getDecade(DEMO_CEREMONIES[0].year);
+    els.sourceLabel.textContent = "Demo Data • Tap API Key to connect";
+    await selectCeremony(DEMO_CEREMONIES[0].id);
+    return;
+  }
+
+  els.sourceLabel.textContent = "Connecting to AwardDB…";
+  els.stage.innerHTML = `<div class="status-box">Loading 98 Oscars ceremonies from AwardDB…</div>`;
+
+  try {
+    const orgData = await fetchAwardDB("/organizations/oscars");
+    const events = (orgData.events || [])
+      .slice()
+      .sort((a, b) => (b.ordinal || b.event_year) - (a.ordinal || a.event_year))
+      .map((ev) => ({
+        id: ev.id,
+        label: `${ev.ordinal ? `${ev.ordinal}th` : ev.display_name} (${ev.event_year})`,
+        year: ev.event_year,
+        recordsCount: ev.records_count,
+      }));
+
+    if (!events.length) {
+      throw new Error("No Oscars ceremonies returned");
+    }
+
+    state.ceremonies = events;
+    state.selectedDecade = getDecade(events[0].year);
+    els.sourceLabel.textContent = `AwardDB Live • ${events.length} ceremonies`;
+    await selectCeremony(events[0].id);
+  } catch (err) {
+    els.sourceLabel.textContent = "Connection error • Check API Key";
+    els.stage.innerHTML = `
+      <div class="status-box">
+        <strong>Could not connect to AwardDB:</strong> ${escapeHtml(err.message)}<br />
+        Double-check your <code>awdb_...</code> key or switch back to Demo Data.
+      </div>
+    `;
+  }
+}
+
+function renderDecadeRail() {
+  const decades = [...new Set(state.ceremonies.map((c) => getDecade(c.year)))];
+  els.decadeRail.innerHTML = "";
+  for (const dec of decades) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `pill${dec === state.selectedDecade ? " active" : ""}`;
+    btn.textContent = dec;
+    btn.addEventListener("click", () => {
+      state.selectedDecade = dec;
+      const firstInDecade = state.ceremonies.find((c) => getDecade(c.year) === dec);
+      if (firstInDecade && firstInDecade.id !== state.selectedCeremonyId) {
+        selectCeremony(firstInDecade.id);
+      } else {
+        renderCeremonyRail();
+      }
+    });
+    els.decadeRail.appendChild(btn);
+  }
+}
+
+function renderCeremonyRail() {
+  const inDecade = state.ceremonies.filter((c) => getDecade(c.year) === state.selectedDecade);
+  els.ceremonySummary.textContent = `${inDecade.length} in ${state.selectedDecade}`;
+  els.ceremonyRail.innerHTML = "";
+
+  for (const ceremony of inDecade) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}`;
+    btn.textContent = ceremony.label;
+    btn.addEventListener("click", () => selectCeremony(ceremony.id));
+    els.ceremonyRail.appendChild(btn);
+  }
+}
+
+function renderCategoryRail() {
+  const categories = [ALL_CATEGORIES, ...state.currentResults.map((g) => g.category)];
+  els.categoryRail.innerHTML = "";
+
+  for (const cat of categories) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `pill${cat === state.selectedCategory ? " active" : ""}`;
+    btn.textContent = cat;
+    btn.addEventListener("click", () => {
+      state.selectedCategory = cat;
+      state.expandedId = null;
+      renderCategoryRail();
+      renderStage();
+    });
+    els.categoryRail.appendChild(btn);
+  }
+}
+
+function renderStage() {
+  if (state.loadingResults) {
+    els.resultCount.textContent = "Loading…";
+    els.stage.innerHTML = `<div class="status-box">Fetching ceremony results…</div>`;
+    return;
+  }
+
+  const query = state.searchQuery.trim().toLowerCase();
+  const groups = state.currentResults
+    .filter((g) => state.selectedCategory === ALL_CATEGORIES || g.category === state.selectedCategory)
+    .map((g) => {
+      const filtered = g.entries.filter((item) => {
+        if (state.winnersOnly && !item.winner) return false;
+        if (!query) return true;
+        return (
+          item.title.toLowerCase().includes(query) ||
+          item.subtitle.toLowerCase().includes(query) ||
+          g.category.toLowerCase().includes(query)
+        );
+      });
+      return { category: g.category, entries: filtered };
+    })
+    .filter((g) => g.entries.length > 0);
+
+  const totalCount = groups.reduce((sum, g) => sum + g.entries.length, 0);
+  els.resultCount.textContent = `${totalCount} ${totalCount === 1 ? "entry" : "entries"}`;
+  els.stage.innerHTML = "";
+
+  if (!groups.length) {
+    els.stage.innerHTML = `<div class="status-box">No matching nominees or winners found.</div>`;
+    return;
+  }
+
+  let cardIndex = 0;
+  for (const group of groups) {
+    if (state.selectedCategory === ALL_CATEGORIES) {
+      const heading = document.createElement("h2");
+      heading.className = "category-heading";
+      heading.textContent = group.category;
+      els.stage.appendChild(heading);
+    }
+
+    for (const item of group.entries) {
+      const card = document.createElement("button");
+      card.type = "button";
+      const isExpanded = state.expandedId === item.id;
+      card.className = `nominee-card${item.winner ? " winner" : ""}${isExpanded ? " expanded" : ""}`;
+      card.style.animationDelay = `${Math.min(cardIndex, 12) * 32}ms`;
+      cardIndex += 1;
+
+      card.innerHTML = `
+        <div class="card-top">
+          <div>
+            <h3 class="card-title">${escapeHtml(item.title)}</h3>
+            <p class="card-sub">${escapeHtml(item.subtitle)}</p>
+          </div>
+          <span class="badge${item.winner ? " winner" : ""}">
+            ${item.winner ? "Winner" : "Nominee"}
+          </span>
+        </div>
+        <div class="card-details">
+          <div class="card-details-inner">
+            <div class="card-details-content">
+              ${item.details.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+
+      card.addEventListener("click", () => {
+        state.expandedId = state.expandedId === item.id ? null : item.id;
+        card.classList.toggle("expanded", state.expandedId === item.id);
+      });
+
+      els.stage.appendChild(card);
+    }
+  }
+}
+
+function render() {
+  renderDecadeRail();
+  renderCeremonyRail();
+  renderCategoryRail();
+  renderStage();
+}
+
+els.searchInput.addEventListener("input", (e) => {
+  state.searchQuery = e.target.value;
+  renderStage();
+});
+
+els.winnersToggle.addEventListener("click", () => {
+  state.winnersOnly = !state.winnersOnly;
+  els.winnersToggle.setAttribute("aria-pressed", String(state.winnersOnly));
+  renderStage();
+});
+
+els.settingsBtn.addEventListener("click", () => {
+  els.apiKeyInput.value = state.apiKey;
+  els.settingsDialog.showModal();
+});
+
+els.settingsForm.addEventListener("submit", () => {
+  state.apiKey = els.apiKeyInput.value.trim();
+  if (state.apiKey) {
+    localStorage.setItem(STORAGE_KEY, state.apiKey);
+  } else {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+  loadAllCeremonies();
+});
+
+els.clearKeyBtn.addEventListener("click", () => {
+  state.apiKey = "";
+  localStorage.removeItem(STORAGE_KEY);
+  els.apiKeyInput.value = "";
+  els.settingsDialog.close();
+  loadAllCeremonies();
+});
+
+loadAllCeremonies();
