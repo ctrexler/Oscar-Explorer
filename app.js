@@ -905,15 +905,16 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
                   ? splitPeopleNames(rc.people)
                   : [];
                 return `
-                  <div class="related-cat-box${rc.winner ? " winner" : ""}">
-                    <button
-                      type="button"
-                      class="related-cat-btn"
-                      data-action="category"
-                      data-ceremony-id="${escapeHtml(item.ceremonyId || "")}"
-                      data-category="${escapeHtml(rc.category)}"
-                      data-winner="${rc.winner ? "1" : "0"}"
-                    >${rc.winner ? "★ " : ""}${escapeHtml(rc.category)}</button>
+                  <div
+                    class="related-cat-box${rc.winner ? " winner" : ""}"
+                    role="button"
+                    tabindex="0"
+                    data-action="category"
+                    data-ceremony-id="${escapeHtml(item.ceremonyId || "")}"
+                    data-category="${escapeHtml(rc.category)}"
+                    data-winner="${rc.winner ? "1" : "0"}"
+                  >
+                    <span class="related-cat-btn">${rc.winner ? "★ " : ""}${escapeHtml(rc.category)}</span>
                     ${
                       catPeople.length
                         ? `<div class="related-people-chips">
