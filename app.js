@@ -415,46 +415,131 @@ function ensureValidCategory() {
   }
 }
 
-async function loadAllCeremonies() {
-  if (!state.apiKey) {
-    state.ceremonies = DEMO_CEREMONIES;
-    state.selectedDecade = getDecade(DEMO_CEREMONIES[0].year);
-    els.sourceLabel.textContent = "Demo Data • Tap API Key to connect";
-    await selectCeremony(DEMO_CEREMONIES[0].id);
-    return;
+const IDB_NAME = "oscars_explorer_db";
+const IDB_STORE = "ceremonies";
+
+function openUpdatesDB() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) {
+      resolve(null);
+      return;
+    }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+        req.result.createObjectStore(IDB_STORE, { keyPath: "id" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function getCachedUpdates() {
+  try {
+    const db = await openUpdatesDB();
+    if (!db) return [];
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    });
+  } catch {
+    return [];
   }
+}
 
-  els.sourceLabel.textContent = "Connecting to AwardDB…";
-  els.stage.innerHTML = `<div class="status-box">Loading 98 Oscars ceremonies from AwardDB…</div>`;
+async function saveCachedUpdates(ceremonies) {
+  try {
+    const db = await openUpdatesDB();
+    if (!db || !ceremonies.length) return;
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      const store = tx.objectStore(IDB_STORE);
+      ceremonies.forEach((c) => store.put(c));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {
+    // Ignore storage errors in private browsing
+  }
+}
 
+async function checkForApiUpdates() {
+  if (!state.apiKey) return;
   try {
     const orgData = await fetchAwardDB("/organizations/oscars");
-    const events = (orgData.events || [])
-      .slice()
-      .sort((a, b) => (b.ordinal || b.event_year) - (a.ordinal || a.event_year))
-      .map((ev) => ({
-        id: ev.id,
-        label: `${ev.ordinal ? `${ev.ordinal}th` : ev.display_name} (${ev.event_year})`,
-        year: ev.event_year,
-        recordsCount: ev.records_count,
-      }));
+    const remoteEvents = orgData.events || [];
+    const byId = new Map(state.ceremonies.map((c) => [c.id, c]));
 
-    if (!events.length) {
-      throw new Error("No Oscars ceremonies returned");
+    const changedEvents = remoteEvents.filter((ev) => {
+      const local = byId.get(ev.id);
+      return !local || (ev.records_count != null && local.recordsCount !== ev.records_count);
+    });
+
+    if (!changedEvents.length) {
+      els.sourceLabel.textContent = `${state.ceremonies.length} ceremonies • Up to date`;
+      return;
     }
 
-    state.ceremonies = events;
-    state.selectedDecade = getDecade(events[0].year);
-    els.sourceLabel.textContent = `AwardDB Live • ${events.length} ceremonies`;
-    await selectCeremony(events[0].id);
+    els.sourceLabel.textContent = `Updating ${changedEvents.length} ${changedEvents.length === 1 ? "ceremony" : "ceremonies"}…`;
+    const updated = [];
+    for (const ev of changedEvents) {
+      const label = `${ev.ordinal ? `${ev.ordinal}th` : ev.display_name} (${ev.event_year})`;
+      const data = await fetchAwardDB(`/events/${ev.id}/results`);
+      const normalized = normalizeResults(data, label, ev.id);
+      const item = {
+        id: ev.id,
+        label,
+        year: ev.event_year,
+        recordsCount: ev.records_count,
+        results: normalized,
+      };
+      resultsCache.set(ev.id, normalized);
+      byId.set(ev.id, item);
+      updated.push(item);
+    }
+
+    await saveCachedUpdates(updated);
+    state.ceremonies = [...byId.values()].sort((a, b) => b.year - a.year || b.id.localeCompare(a.id));
+    els.sourceLabel.textContent = `${state.ceremonies.length} ceremonies • Synced ${updated.length} update${updated.length === 1 ? "" : "s"}`;
+    await selectCeremony(state.selectedCeremonyId);
+  } catch {
+    // Keep pre-loaded data silently if background update check fails
+  }
+}
+
+async function loadAllCeremonies() {
+  els.sourceLabel.textContent = "Loading Oscars archive…";
+  els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
+
+  try {
+    const res = await fetch("./oscars-data.json");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const payload = await res.json();
+    const baseCeremonies = payload.ceremonies || [];
+    const cachedUpdates = await getCachedUpdates();
+
+    const mergedMap = new Map(baseCeremonies.map((c) => [c.id, c]));
+    for (const upd of cachedUpdates) {
+      mergedMap.set(upd.id, upd);
+    }
+
+    state.ceremonies = [...mergedMap.values()].sort(
+      (a, b) => b.year - a.year || b.id.localeCompare(a.id)
+    );
+    state.selectedDecade = getDecade(state.ceremonies[0].year);
+    els.sourceLabel.textContent = `${state.ceremonies.length} ceremonies • Ready`;
+    await selectCeremony(state.ceremonies[0].id);
+
+    // Non-blocking background check for any new/updated ceremonies
+    checkForApiUpdates();
   } catch (err) {
-    els.sourceLabel.textContent = "Connection error • Check API Key";
-    els.stage.innerHTML = `
-      <div class="status-box">
-        <strong>Could not connect to AwardDB:</strong> ${escapeHtml(err.message)}<br />
-        Double-check your <code>awdb_...</code> key or switch back to Demo Data.
-      </div>
-    `;
+    state.ceremonies = DEMO_CEREMONIES;
+    state.selectedDecade = getDecade(DEMO_CEREMONIES[0].year);
+    els.sourceLabel.textContent = "Demo Data • Archive unavailable";
+    await selectCeremony(DEMO_CEREMONIES[0].id);
   }
 }
 

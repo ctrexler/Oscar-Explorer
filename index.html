@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0b10" />
   <title>Oscars Explorer — AwardDB</title>
-  <link rel="stylesheet" href="./styles.css?v=20261214c" />
+  <link rel="stylesheet" href="./styles.css?v=20261214d" />
 </head>
 <body>
   <div class="app-shell">
@@ -14,7 +14,7 @@
         <span class="trophy-dot" aria-hidden="true">★</span>
         <div>
           <h1>Oscars Explorer</h1>
-          <p class="subtitle" id="data-source-label">Demo Data • Tap to explore</p>
+          <p class="subtitle" id="data-source-label">Loading Oscars archive…</p>
         </div>
       </div>
       <button id="settings-btn" class="icon-btn" type="button" aria-label="API Settings">
@@ -109,8 +109,9 @@
       <div class="sheet-handle" aria-hidden="true"></div>
       <h2>AwardDB API Connection</h2>
       <p class="sheet-desc">
-        Enter your <code>awdb_...</code> key from <strong>awarddb.com</strong> to load all 98
-        Oscars ceremonies (1929–2026). Saved only in your browser's local storage.
+        All 98 Oscars ceremonies (1929–2026) are pre-loaded for instant browsing. Optionally
+        enter your <code>awdb_...</code> key from <strong>awarddb.com</strong> to automatically
+        check for and cache new ceremonies.
       </p>
       <label class="field">
         <span>API Key</span>
@@ -129,6 +130,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="./app.js?v=20261214c"></script>
+  <script type="module" src="./app.js?v=20261214d"></script>
 </body>
 </html>
