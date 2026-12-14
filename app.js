@@ -45,6 +45,8 @@ const DEMO_CEREMONIES = [
 
 const resultsCache = new Map();
 const navHistory = [];
+let filmCreditsMap = new Map();
+let filmCreditsLower = new Map();
 
 const state = {
   apiKey: localStorage.getItem(STORAGE_KEY) || "",
@@ -549,9 +551,21 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261214s");
+    const res = await fetch("./oscars-data.json?v=20261214v");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
+    filmCreditsMap = new Map();
+    filmCreditsLower = new Map();
+    if (payload.filmCredits && typeof payload.filmCredits === "object") {
+      for (const [film, names] of Object.entries(payload.filmCredits)) {
+        const arr = asArray(names).map((n) => String(n));
+        filmCreditsMap.set(film, arr);
+        filmCreditsLower.set(
+          film,
+          arr.map((n) => n.toLowerCase())
+        );
+      }
+    }
     const baseCeremonies = (payload.ceremonies || []).map((c) => ({
       ...c,
       results: attachRelatedCategories(
@@ -706,7 +720,6 @@ function renderStage() {
     .filter((g) => g.entries.length > 0);
 
   const totalCount = groups.reduce((sum, g) => sum + g.entries.length, 0);
-  els.resultCount.textContent = `${totalCount} ${totalCount === 1 ? "entry" : "entries"}`;
   els.stage.innerHTML = "";
 
   // Detect if this search is for a person
@@ -725,7 +738,58 @@ function renderStage() {
     }
   }
 
+  // Fallback: if no direct Oscar nomination match, check TMDB filmCredits for a person match
+  if (!detectedPerson && query) {
+    for (const names of filmCreditsMap.values()) {
+      const match = names.find((n) => n.toLowerCase().includes(query));
+      if (match) {
+        detectedPerson = match;
+        break;
+      }
+    }
+  }
+
   const isPersonSearch = Boolean(query && detectedPerson);
+
+  // Build Credited Films (Oscar-nominated films they worked on via TMDB, not personally nominated)
+  const creditedFilms = [];
+  if (isPersonSearch) {
+    const personQuery = (state.activePersonSearch || query).toLowerCase();
+    const directFilmKeys = new Set();
+    for (const g of groups) {
+      for (const item of g.entries) {
+        if (item.workTitle) {
+          directFilmKeys.add(`${item.ceremonyId || item.ceremonyLabel}|${item.workTitle}`);
+        }
+      }
+    }
+
+    const bestCreditByFilm = new Map();
+    for (const g of getVisibleGroups()) {
+      if (state.selectedCategory !== ALL_CATEGORIES && g.category !== state.selectedCategory) {
+        continue;
+      }
+      for (const item of g.entries) {
+        if (!item.workTitle) continue;
+        if (state.winnersOnly && !item.winner) continue;
+        const filmKey = `${item.ceremonyId || item.ceremonyLabel}|${item.workTitle}`;
+        if (directFilmKeys.has(filmKey)) continue;
+
+        const credits = filmCreditsLower.get(item.workTitle);
+        if (!credits || !credits.some((n) => n.includes(personQuery))) continue;
+
+        const existing = bestCreditByFilm.get(filmKey);
+        if (!existing || (!existing.item.winner && item.winner)) {
+          bestCreditByFilm.set(filmKey, { item, category: g.category });
+        }
+      }
+    }
+    creditedFilms.push(...bestCreditByFilm.values());
+  }
+
+  const combinedCount = totalCount + creditedFilms.length;
+  els.resultCount.textContent = `${combinedCount} ${combinedCount === 1 ? "entry" : "entries"}`;
+
   if (isPersonSearch) {
     els.personBanner.textContent = detectedPerson;
     els.personBanner.hidden = false;
@@ -734,12 +798,12 @@ function renderStage() {
     els.personBanner.textContent = "";
   }
 
-  if (!groups.length) {
+  if (!groups.length && !creditedFilms.length) {
     els.stage.innerHTML = `<div class="status-box">No matching nominees or winners found.</div>`;
     return;
   }
 
-function createCardElement(item, categoryName, { isPersonSearch = false, delayIndex = 0, isNested = false } = {}) {
+function createCardElement(item, categoryName, { isPersonSearch = false, delayIndex = 0, isNested = false, isFilmCredit = false } = {}) {
   const card = document.createElement("div");
   card.setAttribute("role", "button");
   card.setAttribute("tabindex", "0");
@@ -842,6 +906,9 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   }
 
   const badgeHtml = `<span class="badge${item.winner ? " winner" : ""}">${item.winner ? "Winner" : "Nominee"}</span>`;
+  const eyebrowBadgesHtml = isFilmCredit
+    ? `<div class="card-badges"><span class="badge badge-credit">Film Credit</span>${badgeHtml}</div>`
+    : badgeHtml;
 
   card.innerHTML = `
     ${
@@ -849,7 +916,7 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
         ? ""
         : `<div class="card-eyebrow">
             <span class="card-year">${escapeHtml(item.ceremonyLabel || "")}</span>
-            ${badgeHtml}
+            ${eyebrowBadgesHtml}
           </div>`
     }
     <div class="card-top">
@@ -933,6 +1000,13 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   const nestNomineesInWinners = !query && !state.winnersOnly;
   let cardIndex = 0;
 
+  if (isPersonSearch && groups.length > 0 && creditedFilms.length > 0) {
+    const personalBanner = document.createElement("div");
+    personalBanner.className = "section-banner";
+    personalBanner.textContent = "Personal Nominations";
+    els.stage.appendChild(personalBanner);
+  }
+
   for (const group of groups) {
     if (cardIndex >= state.renderLimit) break;
 
@@ -999,9 +1073,27 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
     }
   }
 
+  if (isPersonSearch && creditedFilms.length > 0 && cardIndex < state.renderLimit) {
+    const creditBanner = document.createElement("div");
+    creditBanner.className = "section-banner";
+    creditBanner.textContent = "Credited Films";
+    els.stage.appendChild(creditBanner);
+
+    for (const cf of creditedFilms) {
+      if (cardIndex >= state.renderLimit) break;
+      const card = createCardElement(cf.item, cf.category, {
+        isPersonSearch: true,
+        isFilmCredit: true,
+        delayIndex: cardIndex,
+      });
+      cardIndex += 1;
+      els.stage.appendChild(card);
+    }
+  }
+
   const topLevelCount = nestNomineesInWinners
     ? groups.reduce((sum, g) => sum + g.entries.filter((e) => e.winner).length, 0)
-    : totalCount;
+    : combinedCount;
 
   if (topLevelCount > state.renderLimit) {
     const moreBtn = document.createElement("button");
