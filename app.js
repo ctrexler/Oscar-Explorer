@@ -87,6 +87,11 @@ function getDecade(year) {
   return `${Math.floor(year / 10) * 10}s`;
 }
 
+function asArray(val) {
+  if (Array.isArray(val)) return val;
+  return val != null && val !== "" ? [val] : [];
+}
+
 function escapeHtml(str) {
   return String(str)
     .replaceAll("&", "&amp;")
@@ -518,7 +523,21 @@ async function loadAllCeremonies() {
     const res = await fetch("./oscars-data.json");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
-    const baseCeremonies = payload.ceremonies || [];
+    const baseCeremonies = (payload.ceremonies || []).map((c) => ({
+      ...c,
+      results: asArray(c.results).map((g) => ({
+        ...g,
+        entries: asArray(g.entries).map((e) => ({
+          ...e,
+          people: asArray(e.people),
+          notes: asArray(e.notes),
+          relatedCategories: asArray(e.relatedCategories).map((rc) => ({
+            ...rc,
+            people: asArray(rc.people),
+          })),
+        })),
+      })),
+    }));
     const cachedUpdates = await getCachedUpdates();
 
     const mergedMap = new Map(baseCeremonies.map((c) => [c.id, c]));
@@ -536,9 +555,10 @@ async function loadAllCeremonies() {
     // Non-blocking background check for any new/updated ceremonies
     checkForApiUpdates();
   } catch (err) {
+    console.error("Failed to load oscars-data.json:", err);
     state.ceremonies = DEMO_CEREMONIES;
     state.selectedDecade = getDecade(DEMO_CEREMONIES[0].year);
-    els.sourceLabel.textContent = "Demo Data • Archive unavailable";
+    els.sourceLabel.textContent = `Demo Data • ${err.message}`;
     await selectCeremony(DEMO_CEREMONIES[0].id);
   }
 }
