@@ -101,35 +101,84 @@ async function fetchAwardDB(path) {
 function normalizeResults(apiData) {
   return (apiData.results || []).map((group) => {
     const categoryName = group.category?.display_name || group.category?.name_exact || "Other";
-    const entries = (group.records || []).map((rec) => {
+    const groupedMap = new Map();
+
+    for (const rec of group.records || []) {
+      const unitId = rec.group_id || rec.id;
       const works = (rec.works || []).map((w) => w.display_title || w.title).filter(Boolean);
-      const people = (rec.recipients || []).map((p) => p.display_name || p.name).filter(Boolean);
+      const people = (rec.persons || rec.recipients || [])
+        .map((p) => p.display_name || p.name)
+        .filter(Boolean);
 
-      const primaryTitle =
-        works[0] || rec.name_as_listed || people[0] || rec.credit_name || "Untitled";
-      const subParts = [];
-      if (works[0] && (rec.credit_name || rec.name_as_listed || people.length)) {
-        subParts.push(rec.credit_name || people.join(", ") || rec.name_as_listed);
-      } else if (rec.credit_name && rec.credit_name !== primaryTitle) {
-        subParts.push(rec.credit_name);
+      if (!groupedMap.has(unitId)) {
+        groupedMap.set(unitId, {
+          id: unitId,
+          works: new Set(works),
+          people: new Set(people),
+          namesAsListed: new Set(rec.name_as_listed ? [rec.name_as_listed] : []),
+          creditName: rec.credit_name || "",
+          detail: rec.detail || "",
+          kind: rec.kind || "",
+          citation: rec.citation || "",
+          note: rec.note || "",
+          exAequo: Boolean(rec.ex_aequo),
+          winner: Boolean(rec.is_winner),
+        });
+      } else {
+        const existing = groupedMap.get(unitId);
+        works.forEach((w) => existing.works.add(w));
+        people.forEach((p) => existing.people.add(p));
+        if (rec.name_as_listed) existing.namesAsListed.add(rec.name_as_listed);
+        if (!existing.creditName && rec.credit_name) existing.creditName = rec.credit_name;
+        if (!existing.detail && rec.detail) existing.detail = rec.detail;
+        if (!existing.citation && rec.citation) existing.citation = rec.citation;
+        if (!existing.note && rec.note) existing.note = rec.note;
+        if (rec.ex_aequo) existing.exAequo = true;
+        if (rec.is_winner) existing.winner = true;
       }
-      if (rec.detail) subParts.push(rec.detail);
+    }
 
-      const details = [];
-      if (rec.kind) details.push(`Type: ${rec.kind}`);
-      if (rec.credit_name) details.push(`Credit: ${rec.credit_name}`);
-      if (rec.citation) details.push(`Citation: ${rec.citation}`);
-      if (rec.note) details.push(rec.note);
-      if (rec.ex_aequo) details.push("Shared award (Ex Aequo)");
+    const entries = [...groupedMap.values()]
+      .map((u) => {
+        const workList = [...u.works];
+        const peopleList = [...u.people];
+        const listedList = [...u.namesAsListed];
 
-      return {
-        id: rec.id,
-        title: primaryTitle,
-        subtitle: subParts.join(" • ") || categoryName,
-        winner: Boolean(rec.is_winner),
-        details: details.length ? details : [`Category: ${categoryName}`],
-      };
-    });
+        const primaryTitle =
+          workList[0] ||
+          (listedList.length === 1 ? listedList[0] : "") ||
+          peopleList[0] ||
+          u.creditName ||
+          "Untitled";
+
+        const subParts = [];
+        const peopleText = u.creditName || peopleList.join(", ") || listedList.join(", ");
+        if (workList[0] && peopleText) {
+          subParts.push(peopleText);
+        } else if (u.creditName && u.creditName !== primaryTitle) {
+          subParts.push(u.creditName);
+        } else if (peopleList.length > 1) {
+          subParts.push(peopleList.join(", "));
+        }
+        if (u.detail) subParts.push(u.detail);
+
+        const details = [];
+        if (u.kind) details.push(`Type: ${u.kind}`);
+        if (u.creditName) details.push(`Credit: ${u.creditName}`);
+        if (u.citation) details.push(`Citation: ${u.citation}`);
+        if (u.note) details.push(u.note);
+        if (u.exAequo) details.push("Shared award (Ex Aequo)");
+
+        return {
+          id: u.id,
+          title: primaryTitle,
+          subtitle: subParts.join(" • ") || categoryName,
+          winner: u.winner,
+          details: details.length ? details : [`Category: ${categoryName}`],
+        };
+      })
+      .sort((a, b) => Number(b.winner) - Number(a.winner));
+
     return { category: categoryName, entries };
   });
 }
