@@ -123,6 +123,16 @@ function isPersonCategory(categoryName) {
   return /\b(actor|actress|directing|director|performer)\b/i.test(categoryName);
 }
 
+function isActingCategory(categoryName) {
+  return /\b(actor|actress|performer)\b/i.test(categoryName);
+}
+
+function showChipsForCategory(categoryName) {
+  return /\b(actor|actress|directing|director|performer|writing|screenplay|story|music|score|song|cinematography)\b/i.test(
+    categoryName
+  );
+}
+
 function isSongCategory(categoryName) {
   return /\bsong\b/i.test(categoryName);
 }
@@ -753,7 +763,7 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
           <div class="related-cat-list">
             ${item.relatedCategories
               .map((rc) => {
-                const catPeople = isPersonCategory(rc.category)
+                const catPeople = showChipsForCategory(rc.category)
                   ? splitPeopleNames(rc.people)
                   : [];
                 return `
@@ -785,7 +795,7 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
           </div>
         </div>
       `
-      : isPersonCategory(categoryName) && splitPeopleNames(item.people).length
+      : showChipsForCategory(categoryName) && splitPeopleNames(item.people).length
         ? `
           <div class="detail-group">
             <div class="related-people-chips">
@@ -801,7 +811,9 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
         : "";
 
   const songTitle = isSongCategory(categoryName) && item.notes?.length ? item.notes[0] : "";
-  const remainingNotes = songTitle ? item.notes.slice(1) : item.notes || [];
+  const characterName =
+    !songTitle && isActingCategory(categoryName) && item.notes?.length ? item.notes[0] : "";
+  const remainingNotes = songTitle || characterName ? item.notes.slice(1) : item.notes || [];
 
   const notesHtml =
     remainingNotes.length
@@ -809,7 +821,15 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
       : "";
 
   const cardTitle = isPersonSearch ? item.workTitle || item.title : item.title;
-  const cardSub = songTitle || (isPersonSearch ? "" : item.subtitle);
+  const cardSub =
+    songTitle ||
+    (isPersonSearch
+      ? characterName
+        ? `as ${characterName}`
+        : ""
+      : characterName && item.subtitle
+        ? `${item.subtitle} • as ${characterName}`
+        : item.subtitle || characterName);
 
   const badgeHtml = `<span class="badge${item.winner ? " winner" : ""}">${item.winner ? "Winner" : "Nominee"}</span>`;
 
