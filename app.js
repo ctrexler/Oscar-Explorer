@@ -62,7 +62,6 @@ const state = {
 };
 
 const els = {
-  sourceLabel: document.getElementById("data-source-label"),
   searchForm: document.getElementById("search-form"),
   searchInput: document.getElementById("search-input"),
   searchClearBtn: document.getElementById("search-clear-btn"),
@@ -81,11 +80,6 @@ const els = {
   categoryRail: document.getElementById("category-rail"),
   resultCount: document.getElementById("result-count"),
   stage: document.getElementById("stage"),
-  settingsBtn: document.getElementById("settings-btn"),
-  settingsDialog: document.getElementById("settings-dialog"),
-  settingsForm: document.getElementById("settings-form"),
-  apiKeyInput: document.getElementById("api-key-input"),
-  clearKeyBtn: document.getElementById("clear-key-btn"),
 };
 
 function getDecade(year) {
@@ -506,11 +500,9 @@ async function checkForApiUpdates() {
     });
 
     if (!changedEvents.length) {
-      els.sourceLabel.textContent = `${state.ceremonies.length} ceremonies • Up to date`;
       return;
     }
 
-    els.sourceLabel.textContent = `Updating ${changedEvents.length} ${changedEvents.length === 1 ? "ceremony" : "ceremonies"}…`;
     const updated = [];
     for (const ev of changedEvents) {
       const label = `${ev.ordinal ? `${ev.ordinal}th` : ev.display_name} (${ev.event_year})`;
@@ -530,7 +522,6 @@ async function checkForApiUpdates() {
 
     await saveCachedUpdates(updated);
     state.ceremonies = [...byId.values()].sort((a, b) => b.year - a.year || b.id.localeCompare(a.id));
-    els.sourceLabel.textContent = `${state.ceremonies.length} ceremonies • Synced ${updated.length} update${updated.length === 1 ? "" : "s"}`;
     await selectCeremony(state.selectedCeremonyId);
   } catch {
     // Keep pre-loaded data silently if background update check fails
@@ -538,7 +529,6 @@ async function checkForApiUpdates() {
 }
 
 async function loadAllCeremonies() {
-  els.sourceLabel.textContent = "Loading Oscars archive…";
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
@@ -570,7 +560,6 @@ async function loadAllCeremonies() {
       (a, b) => b.year - a.year || b.id.localeCompare(a.id)
     );
     state.selectedDecade = getDecade(state.ceremonies[0].year);
-    els.sourceLabel.textContent = `${state.ceremonies.length} ceremonies • Ready`;
     await selectCeremony(state.ceremonies[0].id);
 
     // Non-blocking background check for any new/updated ceremonies
@@ -579,7 +568,6 @@ async function loadAllCeremonies() {
     console.error("Failed to load oscars-data.json:", err);
     state.ceremonies = DEMO_CEREMONIES;
     state.selectedDecade = getDecade(DEMO_CEREMONIES[0].year);
-    els.sourceLabel.textContent = `Demo Data • ${err.message}`;
     await selectCeremony(DEMO_CEREMONIES[0].id);
   }
 }
@@ -1000,29 +988,6 @@ els.winnersToggle.addEventListener("click", () => {
   state.winnersOnly = !state.winnersOnly;
   els.winnersToggle.setAttribute("aria-pressed", String(state.winnersOnly));
   renderStage();
-});
-
-els.settingsBtn.addEventListener("click", () => {
-  els.apiKeyInput.value = state.apiKey;
-  els.settingsDialog.showModal();
-});
-
-els.settingsForm.addEventListener("submit", () => {
-  state.apiKey = els.apiKeyInput.value.trim();
-  if (state.apiKey) {
-    localStorage.setItem(STORAGE_KEY, state.apiKey);
-  } else {
-    localStorage.removeItem(STORAGE_KEY);
-  }
-  loadAllCeremonies();
-});
-
-els.clearKeyBtn.addEventListener("click", () => {
-  state.apiKey = "";
-  localStorage.removeItem(STORAGE_KEY);
-  els.apiKeyInput.value = "";
-  els.settingsDialog.close();
-  loadAllCeremonies();
 });
 
 loadAllCeremonies();

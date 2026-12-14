@@ -5,21 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0b10" />
   <title>Oscars Explorer — AwardDB</title>
-  <link rel="stylesheet" href="./styles.css?v=20261214k" />
+  <link rel="stylesheet" href="./styles.css?v=20261214l" />
 </head>
 <body>
   <div class="app-shell">
     <header class="top-bar">
       <div class="brand">
         <span class="trophy-dot" aria-hidden="true">★</span>
-        <div>
-          <h1>Oscars Explorer</h1>
-          <p class="subtitle" id="data-source-label">Loading Oscars archive…</p>
-        </div>
+        <h1>Oscars Explorer</h1>
       </div>
-      <button id="settings-btn" class="icon-btn" type="button" aria-label="API Settings">
-        API Key
-      </button>
     </header>
 
     <section class="controls" aria-label="Filters">
@@ -112,33 +106,6 @@
     <main id="stage" class="stage" aria-live="polite"></main>
   </div>
 
-  <!-- Settings / API Key Bottom Sheet -->
-  <dialog id="settings-dialog" class="sheet">
-    <form method="dialog" class="sheet-card" id="settings-form">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <h2>AwardDB API Connection</h2>
-      <p class="sheet-desc">
-        All 98 Oscars ceremonies (1929–2026) are pre-loaded for instant browsing. Optionally
-        enter your <code>awdb_...</code> key from <strong>awarddb.com</strong> to automatically
-        check for and cache new ceremonies.
-      </p>
-      <label class="field">
-        <span>API Key</span>
-        <input
-          id="api-key-input"
-          type="password"
-          placeholder="awdb_..."
-          autocomplete="off"
-          spellcheck="false"
-        />
-      </label>
-      <div class="sheet-actions">
-        <button id="clear-key-btn" type="button" class="btn btn-ghost">Use Demo Data</button>
-        <button id="save-key-btn" type="submit" class="btn btn-primary">Save &amp; Load</button>
-      </div>
-    </form>
-  </dialog>
-
-  <script type="module" src="./app.js?v=20261214k"></script>
+  <script type="module" src="./app.js?v=20261214l"></script>
 </body>
 </html>
