@@ -50,6 +50,7 @@ const state = {
   selectedCeremonyId: DEMO_CEREMONIES[0].id,
   selectedCategory: ALL_CATEGORIES,
   winnersOnly: false,
+  includeSpecial: false,
   searchQuery: "",
   expandedId: null,
   currentResults: DEMO_CEREMONIES[0].results,
@@ -60,6 +61,7 @@ const els = {
   sourceLabel: document.getElementById("data-source-label"),
   searchInput: document.getElementById("search-input"),
   winnersToggle: document.getElementById("winners-toggle"),
+  specialToggle: document.getElementById("special-toggle"),
   decadeRail: document.getElementById("decade-rail"),
   ceremonySummary: document.getElementById("ceremony-summary"),
   ceremonyRail: document.getElementById("ceremony-rail"),
@@ -179,7 +181,8 @@ function normalizeResults(apiData) {
       })
       .sort((a, b) => Number(b.winner) - Number(a.winner));
 
-    return { category: categoryName, entries };
+    const categoryKind = group.category?.kind || "competitive";
+    return { category: categoryName, categoryKind, entries };
   });
 }
 
@@ -316,8 +319,13 @@ function renderCeremonyRail() {
   }
 }
 
+function getVisibleGroups() {
+  if (state.includeSpecial) return state.currentResults;
+  return state.currentResults.filter((g) => (g.categoryKind || "competitive") === "competitive");
+}
+
 function renderCategoryRail() {
-  const categories = [ALL_CATEGORIES, ...state.currentResults.map((g) => g.category)];
+  const categories = [ALL_CATEGORIES, ...getVisibleGroups().map((g) => g.category)];
   els.categoryRail.innerHTML = "";
 
   for (const cat of categories) {
@@ -343,7 +351,7 @@ function renderStage() {
   }
 
   const query = state.searchQuery.trim().toLowerCase();
-  const groups = state.currentResults
+  const groups = getVisibleGroups()
     .filter((g) => state.selectedCategory === ALL_CATEGORIES || g.category === state.selectedCategory)
     .map((g) => {
       const filtered = g.entries.filter((item) => {
@@ -429,6 +437,19 @@ els.searchInput.addEventListener("input", (e) => {
 els.winnersToggle.addEventListener("click", () => {
   state.winnersOnly = !state.winnersOnly;
   els.winnersToggle.setAttribute("aria-pressed", String(state.winnersOnly));
+  renderStage();
+});
+
+els.specialToggle.addEventListener("click", () => {
+  state.includeSpecial = !state.includeSpecial;
+  els.specialToggle.setAttribute("aria-pressed", String(state.includeSpecial));
+  if (!state.includeSpecial) {
+    const visible = getVisibleGroups();
+    if (!visible.some((g) => g.category === state.selectedCategory)) {
+      state.selectedCategory = ALL_CATEGORIES;
+    }
+  }
+  renderCategoryRail();
   renderStage();
 });
 
