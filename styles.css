@@ -348,6 +348,13 @@ body {
   min-width: 0;
 }
 
+.filters-toggle-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .filters-summary {
   font-size: 0.84rem;
   color: var(--gold);

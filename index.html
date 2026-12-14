@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261214x" />
+  <link rel="stylesheet" href="./styles.css?v=20261214y" />
 </head>
 <body>
   <div class="app-shell">
@@ -45,10 +45,11 @@
 
       <!-- Collapsible Options Grids -->
       <div class="filters-panel" id="filters-panel">
-        <button
+        <div
           id="filters-toggle"
           class="filters-toggle"
-          type="button"
+          role="button"
+          tabindex="0"
           aria-expanded="true"
           aria-controls="filters-body"
         >
@@ -56,8 +57,13 @@
             <span class="rail-title" id="filters-title">Collapse Selections</span>
             <span class="filters-summary" id="filters-summary"></span>
           </span>
-          <span class="chevron" aria-hidden="true">▾</span>
-        </button>
+          <span class="filters-toggle-actions">
+            <button type="button" class="search-clear-btn clear-selections-btn" data-clear-selections>
+              Clear Selections
+            </button>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </span>
+        </div>
 
         <div class="filters-body" id="filters-body">
           <div class="filters-body-inner">
@@ -96,10 +102,11 @@
           </div>
         </div>
 
-        <button
+        <div
           id="filters-toggle-bottom"
           class="filters-toggle filters-toggle-bottom"
-          type="button"
+          role="button"
+          tabindex="0"
           aria-expanded="true"
           aria-controls="filters-body"
         >
@@ -107,8 +114,13 @@
             <span class="rail-title">Collapse Selections</span>
             <span class="filters-summary" id="filters-summary-bottom"></span>
           </span>
-          <span class="chevron" aria-hidden="true">▾</span>
-        </button>
+          <span class="filters-toggle-actions">
+            <button type="button" class="search-clear-btn clear-selections-btn" data-clear-selections>
+              Clear Selections
+            </button>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </span>
+        </div>
       </div>
 
       <!-- Person Search Banner -->
@@ -130,6 +142,6 @@
     <main id="stage" class="stage" aria-live="polite"></main>
   </div>
 
-  <script type="module" src="./app.js?v=20261214x"></script>
+  <script type="module" src="./app.js?v=20261214y"></script>
 </body>
 </html>
