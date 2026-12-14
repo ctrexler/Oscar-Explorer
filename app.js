@@ -44,6 +44,7 @@ const DEMO_CEREMONIES = [
 ];
 
 const resultsCache = new Map();
+const navHistory = [];
 
 const state = {
   apiKey: localStorage.getItem(STORAGE_KEY) || "",
@@ -65,6 +66,7 @@ const els = {
   searchForm: document.getElementById("search-form"),
   searchInput: document.getElementById("search-input"),
   searchClearBtn: document.getElementById("search-clear-btn"),
+  backBtn: document.getElementById("back-btn"),
   winnersToggle: document.getElementById("winners-toggle"),
   filtersPanel: document.getElementById("filters-panel"),
   filtersToggle: document.getElementById("filters-toggle"),
@@ -851,23 +853,23 @@ function renderStage() {
         if (chip) {
           e.stopPropagation();
           if (chip.dataset.action === "person") {
+            pushNavHistory();
             const pName = chip.dataset.person || "";
             applySearch(pName, { switchToAll: true, personName: pName });
             window.scrollTo({ top: 0, behavior: "smooth" });
           } else if (chip.dataset.action === "category") {
+            pushNavHistory();
             const targetCat = chip.dataset.category || ALL_CATEGORIES;
             const targetCeremonyId = chip.dataset.ceremonyId || "";
-            const isWin = chip.dataset.winner === "1";
             state.searchQuery = "";
             state.activePersonSearch = "";
             els.searchInput.value = "";
             updateSearchClearButton();
-            if (!isWin && state.winnersOnly) {
-              state.winnersOnly = false;
-              els.winnersToggle.setAttribute("aria-pressed", "false");
-            }
+            state.winnersOnly = false;
+            els.winnersToggle.setAttribute("aria-pressed", "false");
             state.selectedCategory = targetCat;
             state.expandedId = null;
+            state.renderLimit = 120;
             if (targetCeremonyId && targetCeremonyId !== state.selectedCeremonyId) {
               selectCeremony(targetCeremonyId);
             } else {
@@ -905,6 +907,66 @@ function renderStage() {
     });
     els.stage.appendChild(moreBtn);
   }
+}
+
+function updateBackButton() {
+  els.backBtn.hidden = navHistory.length === 0;
+}
+
+function pushNavHistory() {
+  navHistory.push({
+    selectedDecade: state.selectedDecade,
+    selectedCeremonyId: state.selectedCeremonyId,
+    selectedCategory: state.selectedCategory,
+    winnersOnly: state.winnersOnly,
+    searchQuery: state.searchQuery,
+    activePersonSearch: state.activePersonSearch,
+    expandedId: state.expandedId,
+    renderLimit: state.renderLimit,
+    scrollY: window.scrollY,
+  });
+  updateBackButton();
+}
+
+async function goBack() {
+  const prev = navHistory.pop();
+  updateBackButton();
+  if (!prev) return;
+
+  const ceremonyChanged =
+    prev.selectedCeremonyId !== state.selectedCeremonyId ||
+    prev.selectedDecade !== state.selectedDecade;
+
+  state.selectedDecade = prev.selectedDecade;
+  state.selectedCeremonyId = prev.selectedCeremonyId;
+  state.selectedCategory = prev.selectedCategory;
+  state.winnersOnly = prev.winnersOnly;
+  state.searchQuery = prev.searchQuery;
+  state.activePersonSearch = prev.activePersonSearch;
+  state.expandedId = prev.expandedId;
+  state.renderLimit = prev.renderLimit;
+
+  els.searchInput.value = prev.searchQuery;
+  updateSearchClearButton();
+  els.winnersToggle.setAttribute("aria-pressed", String(prev.winnersOnly));
+
+  if (ceremonyChanged) {
+    if (prev.selectedCeremonyId === ALL_DECADE_ID) {
+      const targetCeremonies = getCeremoniesForSelection();
+      const resultsList = await Promise.all(targetCeremonies.map((c) => getCeremonyResults(c)));
+      state.currentResults = mergeDecadeResults(targetCeremonies, resultsList);
+    } else {
+      const ceremony = state.ceremonies.find((c) => c.id === prev.selectedCeremonyId);
+      if (ceremony) {
+        state.currentResults = await getCeremonyResults(ceremony);
+      }
+    }
+  }
+
+  render();
+  requestAnimationFrame(() => {
+    window.scrollTo({ top: prev.scrollY || 0, behavior: "smooth" });
+  });
 }
 
 function updateSearchClearButton() {
@@ -990,6 +1052,8 @@ els.searchForm.addEventListener("submit", (e) => {
 els.searchClearBtn.addEventListener("click", () => {
   applySearch("");
 });
+
+els.backBtn.addEventListener("click", goBack);
 
 els.winnersToggle.addEventListener("click", () => {
   state.winnersOnly = !state.winnersOnly;

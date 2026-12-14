@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0b10" />
   <title>Oscars Explorer — AwardDB</title>
-  <link rel="stylesheet" href="./styles.css?v=20261214m" />
+  <link rel="stylesheet" href="./styles.css?v=20261214n" />
 </head>
 <body>
   <div class="app-shell">
@@ -96,7 +96,10 @@
 
       <!-- Always-accessible Quick Bar above cards -->
       <div class="quick-bar">
-        <span class="hint" id="result-count"></span>
+        <div class="quick-bar-left">
+          <button id="back-btn" class="back-btn" type="button" hidden>← Back</button>
+          <span class="hint" id="result-count"></span>
+        </div>
         <button id="winners-toggle" class="toggle-pill" type="button" aria-pressed="false">
           Winners Only
         </button>
@@ -106,6 +109,6 @@
     <main id="stage" class="stage" aria-live="polite"></main>
   </div>
 
-  <script type="module" src="./app.js?v=20261214m"></script>
+  <script type="module" src="./app.js?v=20261214n"></script>
 </body>
 </html>
