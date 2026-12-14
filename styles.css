@@ -289,6 +289,19 @@ body {
   visibility: hidden;
 }
 
+.person-banner {
+  margin: 4px 0 0;
+  font-size: 1.55rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1.15;
+}
+
+.person-banner[hidden] {
+  display: none;
+}
+
 .quick-bar {
   display: flex;
   align-items: center;

@@ -54,6 +54,7 @@ const state = {
   winnersOnly: false,
   filtersCollapsed: false,
   searchQuery: "",
+  activePersonSearch: "",
   renderLimit: 120,
   expandedId: null,
   currentResults: DEMO_CEREMONIES[0].results,
@@ -72,6 +73,7 @@ const els = {
   filtersTitle: document.getElementById("filters-title"),
   filtersSummary: document.getElementById("filters-summary"),
   filtersSummaryBottom: document.getElementById("filters-summary-bottom"),
+  personBanner: document.getElementById("person-banner"),
   decadeRail: document.getElementById("decade-rail"),
   ceremonySummary: document.getElementById("ceremony-summary"),
   ceremonySection: document.getElementById("ceremony-section"),
@@ -702,6 +704,31 @@ function renderStage() {
   els.resultCount.textContent = `${totalCount} ${totalCount === 1 ? "entry" : "entries"}`;
   els.stage.innerHTML = "";
 
+  // Detect if this search is for a person
+  let detectedPerson = state.activePersonSearch;
+  if (!detectedPerson && query) {
+    for (const g of groups) {
+      if (!isPersonCategory(g.category)) continue;
+      for (const item of g.entries) {
+        const match = asArray(item.people).find((p) => p.toLowerCase().includes(query));
+        if (match) {
+          detectedPerson = match;
+          break;
+        }
+      }
+      if (detectedPerson) break;
+    }
+  }
+
+  const isPersonSearch = Boolean(query && detectedPerson);
+  if (isPersonSearch) {
+    els.personBanner.textContent = detectedPerson;
+    els.personBanner.hidden = false;
+  } else {
+    els.personBanner.hidden = true;
+    els.personBanner.textContent = "";
+  }
+
   if (!groups.length) {
     els.stage.innerHTML = `<div class="status-box">No matching nominees or winners found.</div>`;
     return;
@@ -728,11 +755,16 @@ function renderStage() {
       card.style.animationDelay = `${Math.min(cardIndex, 12) * 32}ms`;
       cardIndex += 1;
 
+      const winsCount = item.relatedCategories
+        ? item.relatedCategories.filter((rc) => rc.winner).length
+        : 0;
+      const nomsCount = item.relatedCategories ? item.relatedCategories.length : 0;
+
       const categoriesHtml =
         item.relatedCategories && item.relatedCategories.length
           ? `
             <div class="detail-group">
-              <span class="detail-label">${escapeHtml(item.workTitle || "Film")} in ${escapeHtml(item.ceremonyLabel || "this ceremony")}</span>
+              <span class="detail-label">Winner: ${winsCount} &nbsp;•&nbsp; Nominated: ${nomsCount}</span>
               <div class="related-cat-list">
                 ${item.relatedCategories
                   .map((rc) => {
@@ -788,6 +820,9 @@ function renderStage() {
           ? `<div class="detail-group">${item.notes.map((n) => `<div>${escapeHtml(n)}</div>`).join("")}</div>`
           : "";
 
+      const cardTitle = isPersonSearch ? item.workTitle || item.title : item.title;
+      const cardSub = isPersonSearch ? "" : item.subtitle;
+
       card.innerHTML = `
         <div class="card-eyebrow">
           <span class="card-year">${escapeHtml(item.ceremonyLabel || "")}</span>
@@ -797,8 +832,8 @@ function renderStage() {
         </div>
         <div class="card-top">
           <div>
-            <h3 class="card-title">${escapeHtml(item.title)}</h3>
-            ${item.subtitle ? `<p class="card-sub">${escapeHtml(item.subtitle)}</p>` : ""}
+            <h3 class="card-title">${escapeHtml(cardTitle)}</h3>
+            ${cardSub ? `<p class="card-sub">${escapeHtml(cardSub)}</p>` : ""}
           </div>
         </div>
         <div class="card-details">
@@ -821,13 +856,15 @@ function renderStage() {
         if (chip) {
           e.stopPropagation();
           if (chip.dataset.action === "person") {
-            applySearch(chip.dataset.person || "", { switchToAll: true });
+            const pName = chip.dataset.person || "";
+            applySearch(pName, { switchToAll: true, personName: pName });
             window.scrollTo({ top: 0, behavior: "smooth" });
           } else if (chip.dataset.action === "category") {
             const targetCat = chip.dataset.category || ALL_CATEGORIES;
             const targetCeremonyId = chip.dataset.ceremonyId || "";
             const isWin = chip.dataset.winner === "1";
             state.searchQuery = "";
+            state.activePersonSearch = "";
             els.searchInput.value = "";
             updateSearchClearButton();
             if (!isWin && state.winnersOnly) {
@@ -880,8 +917,9 @@ function updateSearchClearButton() {
   els.searchClearBtn.hidden = !hasText;
 }
 
-function applySearch(query, { switchToAll = false } = {}) {
+function applySearch(query, { switchToAll = false, personName = "" } = {}) {
   state.searchQuery = query;
+  state.activePersonSearch = personName;
   state.renderLimit = 120;
   els.searchInput.value = query;
   updateSearchClearButton();
