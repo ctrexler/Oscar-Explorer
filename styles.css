@@ -168,9 +168,10 @@ body {
 }
 
 .filters-panel {
-  border: 1px solid var(--border);
+  border: 1.5px solid rgba(230, 184, 76, 0.38);
   border-radius: var(--radius);
-  background: rgba(21, 21, 32, 0.72);
+  background: #161623;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
   padding: 4px 12px;
 }
 

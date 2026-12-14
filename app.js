@@ -1,6 +1,7 @@
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
 const ALL_CATEGORIES = "All Categories";
+const ALL_DECADES = "All Decades";
 const ALL_DECADE_ID = "__ALL_DECADE__";
 
 const DEMO_CEREMONIES = [
@@ -64,6 +65,7 @@ const els = {
   winnersToggle: document.getElementById("winners-toggle"),
   filtersPanel: document.getElementById("filters-panel"),
   filtersToggle: document.getElementById("filters-toggle"),
+  filtersTitle: document.getElementById("filters-title"),
   filtersSummary: document.getElementById("filters-summary"),
   decadeRail: document.getElementById("decade-rail"),
   ceremonySummary: document.getElementById("ceremony-summary"),
@@ -90,13 +92,17 @@ function escapeHtml(str) {
     .replaceAll('"', "&quot;");
 }
 
-async function fetchAwardDB(path) {
+async function fetchAwardDB(path, retries = 2) {
   const res = await fetch(`${AWARDDB_BASE}${path}`, {
     headers: {
       Authorization: `Bearer ${state.apiKey}`,
       Accept: "application/json",
     },
   });
+  if (res.status === 429 && retries > 0) {
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    return fetchAwardDB(path, retries - 1);
+  }
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
@@ -242,22 +248,56 @@ function mergeDecadeResults(ceremonies, resultsList) {
     .filter((g) => g.entries.some((e) => e.winner));
 }
 
+function getCeremoniesForSelection() {
+  if (state.selectedDecade === ALL_DECADES) return state.ceremonies;
+  return state.ceremonies.filter((c) => getDecade(c.year) === state.selectedDecade);
+}
+
+async function fetchCeremoniesBatched(ceremonies, onProgress) {
+  const results = new Array(ceremonies.length);
+  const batchSize = 6;
+  let completed = 0;
+
+  for (let i = 0; i < ceremonies.length; i += batchSize) {
+    const slice = ceremonies.slice(i, i + batchSize);
+    const batchResults = await Promise.all(
+      slice.map(async (c, offset) => {
+        const res = await getCeremonyResults(c);
+        results[i + offset] = res;
+        completed += 1;
+        onProgress?.(completed, ceremonies.length);
+        return res;
+      })
+    );
+    void batchResults;
+  }
+  return results;
+}
+
 async function selectCeremony(ceremonyId) {
   state.selectedCeremonyId = ceremonyId;
   state.expandedId = null;
 
   if (ceremonyId === ALL_DECADE_ID) {
-    const inDecade = state.ceremonies.filter((c) => getDecade(c.year) === state.selectedDecade);
-    const allCached = inDecade.every((c) => c.results || resultsCache.has(c.id));
+    const targetCeremonies = getCeremoniesForSelection();
+    const allCached = targetCeremonies.every((c) => c.results || resultsCache.has(c.id));
     if (!allCached) {
       state.loadingResults = true;
       render();
     }
 
     try {
-      const resultsList = await Promise.all(inDecade.map((c) => getCeremonyResults(c)));
+      const resultsList = await fetchCeremoniesBatched(targetCeremonies, (done, total) => {
+        if (state.selectedCeremonyId === ALL_DECADE_ID && state.loadingResults) {
+          els.resultCount.textContent = `Loading ${done}/${total}…`;
+          const box = els.stage.querySelector(".status-box");
+          if (box) {
+            box.textContent = `Loading ${state.selectedDecade} ceremonies (${done} of ${total})…`;
+          }
+        }
+      });
       if (state.selectedCeremonyId === ALL_DECADE_ID) {
-        state.currentResults = mergeDecadeResults(inDecade, resultsList);
+        state.currentResults = mergeDecadeResults(targetCeremonies, resultsList);
         state.loadingResults = false;
         ensureValidCategory();
         render();
@@ -358,7 +398,7 @@ async function loadAllCeremonies() {
 }
 
 function renderDecadeRail() {
-  const decades = [...new Set(state.ceremonies.map((c) => getDecade(c.year)))];
+  const decades = [ALL_DECADES, ...new Set(state.ceremonies.map((c) => getDecade(c.year)))];
   els.decadeRail.innerHTML = "";
   for (const dec of decades) {
     const btn = document.createElement("button");
@@ -367,7 +407,7 @@ function renderDecadeRail() {
     btn.textContent = dec;
     btn.addEventListener("click", () => {
       state.selectedDecade = dec;
-      if (state.selectedCeremonyId === ALL_DECADE_ID) {
+      if (dec === ALL_DECADES || state.selectedCeremonyId === ALL_DECADE_ID) {
         selectCeremony(ALL_DECADE_ID);
         return;
       }
@@ -375,6 +415,8 @@ function renderDecadeRail() {
       if (firstInDecade && firstInDecade.id !== state.selectedCeremonyId) {
         selectCeremony(firstInDecade.id);
       } else {
+        renderFiltersSummary();
+        renderDecadeRail();
         renderCeremonyRail();
       }
     });
@@ -383,18 +425,21 @@ function renderDecadeRail() {
 }
 
 function renderCeremonyRail() {
-  const inDecade = state.ceremonies.filter((c) => getDecade(c.year) === state.selectedDecade);
-  els.ceremonySummary.textContent = `${inDecade.length} in ${state.selectedDecade}`;
+  const inScope = getCeremoniesForSelection();
+  els.ceremonySummary.textContent =
+    state.selectedDecade === ALL_DECADES
+      ? `${inScope.length} total`
+      : `${inScope.length} in ${state.selectedDecade}`;
   els.ceremonyRail.innerHTML = "";
 
   const allDecadeBtn = document.createElement("button");
   allDecadeBtn.type = "button";
   allDecadeBtn.className = `pill${state.selectedCeremonyId === ALL_DECADE_ID ? " active" : ""}`;
-  allDecadeBtn.textContent = `All ${state.selectedDecade}`;
+  allDecadeBtn.textContent = state.selectedDecade === ALL_DECADES ? "All Ceremonies" : `All ${state.selectedDecade}`;
   allDecadeBtn.addEventListener("click", () => selectCeremony(ALL_DECADE_ID));
   els.ceremonyRail.appendChild(allDecadeBtn);
 
-  for (const ceremony of inDecade) {
+  for (const ceremony of inScope) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}`;
@@ -514,9 +559,14 @@ function renderStage() {
 function renderFiltersSummary() {
   const ceremonyText =
     state.selectedCeremonyId === ALL_DECADE_ID
-      ? `All ${state.selectedDecade}`
+      ? state.selectedDecade === ALL_DECADES
+        ? "All Decades"
+        : `All ${state.selectedDecade}`
       : state.ceremonies.find((c) => c.id === state.selectedCeremonyId)?.label || state.selectedDecade;
   els.filtersSummary.textContent = `${ceremonyText} • ${state.selectedCategory}`;
+  els.filtersTitle.textContent = state.filtersCollapsed
+    ? "Change Selections"
+    : "Collapse Selections";
 }
 
 function render() {
@@ -531,6 +581,7 @@ els.filtersToggle.addEventListener("click", () => {
   state.filtersCollapsed = !state.filtersCollapsed;
   els.filtersPanel.classList.toggle("collapsed", state.filtersCollapsed);
   els.filtersToggle.setAttribute("aria-expanded", String(!state.filtersCollapsed));
+  renderFiltersSummary();
 });
 
 els.searchInput.addEventListener("input", (e) => {
