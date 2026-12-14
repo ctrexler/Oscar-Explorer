@@ -13,9 +13,9 @@ const DEMO_CEREMONIES = [
       {
         category: "Best Picture",
         entries: [
-          { id: "d1", title: "Anora", subtitle: "Sean Baker, Alex Coco, Samantha Quan", winner: true, details: ["Category: Best Picture", "Demo entry — enter your API key for all 98 ceremonies"] },
-          { id: "d2", title: "The Brutalist", subtitle: "Brady Corbet, D.J. Gugenheim, et al.", winner: false, details: ["Category: Best Picture"] },
-          { id: "d3", title: "Conclave", subtitle: "Tessa Ross, Juliette Howell, Michael A. Jackman", winner: false, details: ["Category: Best Picture"] },
+          { id: "d1", title: "Anora", subtitle: "", winner: true, details: ["Producers: Sean Baker, Alex Coco, Samantha Quan", "Category: Best Picture"] },
+          { id: "d2", title: "The Brutalist", subtitle: "", winner: false, details: ["Producers: Brady Corbet, D.J. Gugenheim, et al.", "Category: Best Picture"] },
+          { id: "d3", title: "Conclave", subtitle: "", winner: false, details: ["Producers: Tessa Ross, Juliette Howell, Michael A. Jackman", "Category: Best Picture"] },
         ],
       },
       {
@@ -35,8 +35,8 @@ const DEMO_CEREMONIES = [
       {
         category: "Best Picture",
         entries: [
-          { id: "d6", title: "Oppenheimer", subtitle: "Emma Thomas, Charles Roven, Christopher Nolan", winner: true, details: ["Category: Best Picture"] },
-          { id: "d7", title: "Poor Things", subtitle: "Ed Guiney, Andrew Lowe, Yorgos Lanthimos, Emma Stone", winner: false, details: ["Category: Best Picture"] },
+          { id: "d6", title: "Oppenheimer", subtitle: "", winner: true, details: ["Producers: Emma Thomas, Charles Roven, Christopher Nolan", "Category: Best Picture"] },
+          { id: "d7", title: "Poor Things", subtitle: "", winner: false, details: ["Producers: Ed Guiney, Andrew Lowe, Yorgos Lanthimos, Emma Stone", "Category: Best Picture"] },
         ],
       },
     ],
@@ -112,6 +112,10 @@ async function fetchAwardDB(path, retries = 2) {
   return res.json();
 }
 
+function isPersonCategory(categoryName) {
+  return /\b(actor|actress|directing|director|performer)\b/i.test(categoryName);
+}
+
 function normalizeResults(apiData, fallbackLabel = "") {
   const ev = apiData.event;
   const ceremonyLabel = ev
@@ -164,28 +168,21 @@ function normalizeResults(apiData, fallbackLabel = "") {
           const workList = [...u.works];
           const peopleList = [...u.people];
           const listedList = [...u.namesAsListed];
+          const personFocused = isPersonCategory(categoryName);
+          const peopleText = peopleList.join(", ") || listedList.join(", ") || u.creditName;
 
-          const primaryTitle =
-            workList[0] ||
-            (listedList.length === 1 ? listedList[0] : "") ||
-            peopleList[0] ||
-            u.creditName ||
-            "Untitled";
+          const primaryTitle = personFocused
+            ? peopleText || workList[0] || "Untitled"
+            : workList[0] || peopleText || "Untitled";
 
-          const subParts = [];
-          const peopleText = u.creditName || peopleList.join(", ") || listedList.join(", ");
-          if (workList[0] && peopleText) {
-            subParts.push(peopleText);
-          } else if (u.creditName && u.creditName !== primaryTitle) {
-            subParts.push(u.creditName);
-          } else if (peopleList.length > 1) {
-            subParts.push(peopleList.join(", "));
-          }
-          if (u.detail) subParts.push(u.detail);
+          const subtitle = personFocused ? workList[0] || "" : "";
 
           const details = [];
-          if (u.kind) details.push(`Type: ${u.kind}`);
           if (u.creditName) details.push(`Credit: ${u.creditName}`);
+          else if (!personFocused && peopleText && peopleText !== primaryTitle) {
+            details.push(`People: ${peopleText}`);
+          }
+          if (u.detail) details.push(`Detail: ${u.detail}`);
           if (u.citation) details.push(`Citation: ${u.citation}`);
           if (u.note) details.push(u.note);
           if (u.exAequo) details.push("Shared award (Ex Aequo)");
@@ -194,7 +191,8 @@ function normalizeResults(apiData, fallbackLabel = "") {
             id: u.id,
             ceremonyLabel,
             title: primaryTitle,
-            subtitle: subParts.join(" • ") || categoryName,
+            subtitle,
+            searchText: `${primaryTitle} ${subtitle} ${u.creditName} ${peopleText} ${workList.join(" ")}`,
             winner: u.winner,
             details: details.length ? details : [`Category: ${categoryName}`],
           };
@@ -523,6 +521,7 @@ function renderStage() {
         return (
           item.title.toLowerCase().includes(query) ||
           item.subtitle.toLowerCase().includes(query) ||
+          (item.searchText || "").toLowerCase().includes(query) ||
           (item.ceremonyLabel || "").toLowerCase().includes(query) ||
           g.category.toLowerCase().includes(query)
         );
@@ -567,7 +566,7 @@ function renderStage() {
         <div class="card-top">
           <div>
             <h3 class="card-title">${escapeHtml(item.title)}</h3>
-            <p class="card-sub">${escapeHtml(item.subtitle)}</p>
+            ${item.subtitle ? `<p class="card-sub">${escapeHtml(item.subtitle)}</p>` : ""}
           </div>
         </div>
         <div class="card-details">
