@@ -120,6 +120,10 @@ function isPersonCategory(categoryName) {
   return /\b(actor|actress|directing|director|performer)\b/i.test(categoryName);
 }
 
+function isSongCategory(categoryName) {
+  return /\bsong\b/i.test(categoryName);
+}
+
 function splitPeopleNames(peopleList) {
   const out = [];
   for (const raw of asArray(peopleList)) {
@@ -803,13 +807,16 @@ function renderStage() {
             `
             : "";
 
+      const songTitle = isSongCategory(group.category) && item.notes?.length ? item.notes[0] : "";
+      const remainingNotes = songTitle ? item.notes.slice(1) : item.notes || [];
+
       const notesHtml =
-        item.notes && item.notes.length
-          ? `<div class="detail-group">${item.notes.map((n) => `<div>${escapeHtml(n)}</div>`).join("")}</div>`
+        remainingNotes.length
+          ? `<div class="detail-group">${remainingNotes.map((n) => `<div>${escapeHtml(n)}</div>`).join("")}</div>`
           : "";
 
       const cardTitle = isPersonSearch ? item.workTitle || item.title : item.title;
-      const cardSub = isPersonSearch ? "" : item.subtitle;
+      const cardSub = songTitle || (isPersonSearch ? "" : item.subtitle);
 
       card.innerHTML = `
         <div class="card-eyebrow">
