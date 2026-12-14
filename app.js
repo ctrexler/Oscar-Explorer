@@ -71,6 +71,7 @@ const els = {
   filtersSummaryBottom: document.getElementById("filters-summary-bottom"),
   decadeRail: document.getElementById("decade-rail"),
   ceremonySummary: document.getElementById("ceremony-summary"),
+  ceremonySection: document.getElementById("ceremony-section"),
   ceremonyRail: document.getElementById("ceremony-rail"),
   categoryRail: document.getElementById("category-rail"),
   resultCount: document.getElementById("result-count"),
@@ -448,12 +449,20 @@ function renderCeremonyRail() {
     state.selectedDecade === ALL_DECADES
       ? `${inScope.length} total`
       : `${inScope.length} in ${state.selectedDecade}`;
+
+  if (state.selectedDecade === ALL_DECADES) {
+    els.ceremonySection.hidden = true;
+    els.ceremonyRail.innerHTML = "";
+    return;
+  }
+
+  els.ceremonySection.hidden = false;
   els.ceremonyRail.innerHTML = "";
 
   const allDecadeBtn = document.createElement("button");
   allDecadeBtn.type = "button";
   allDecadeBtn.className = `pill${state.selectedCeremonyId === ALL_DECADE_ID ? " active" : ""}`;
-  allDecadeBtn.textContent = state.selectedDecade === ALL_DECADES ? "All Ceremonies" : `All ${state.selectedDecade}`;
+  allDecadeBtn.textContent = `All ${state.selectedDecade}`;
   allDecadeBtn.addEventListener("click", () => selectCeremony(ALL_DECADE_ID));
   els.ceremonyRail.appendChild(allDecadeBtn);
 
@@ -612,7 +621,12 @@ function render() {
 }
 
 els.filtersToggle.addEventListener("click", toggleFiltersPanel);
-els.filtersToggleBottom.addEventListener("click", toggleFiltersPanel);
+els.filtersToggleBottom.addEventListener("click", () => {
+  toggleFiltersPanel();
+  if (state.filtersCollapsed) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+});
 
 els.searchInput.addEventListener("input", (e) => {
   state.searchQuery = e.target.value;

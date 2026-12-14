@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0b10" />
   <title>Oscars Explorer — AwardDB</title>
-  <link rel="stylesheet" href="./styles.css?v=20261213c" />
+  <link rel="stylesheet" href="./styles.css?v=20261213d" />
 </head>
 <body>
   <div class="app-shell">
@@ -60,11 +60,13 @@
             </div>
             <div id="decade-rail" class="pill-rail compact" role="tablist" aria-label="Decades"></div>
 
-            <div class="rail-header">
-              <span class="rail-title">Ceremony</span>
-              <span class="hint">Tap a year</span>
+            <div id="ceremony-section" class="filter-section">
+              <div class="rail-header">
+                <span class="rail-title">Ceremony</span>
+                <span class="hint">Tap a year</span>
+              </div>
+              <div id="ceremony-rail" class="pill-rail" role="tablist" aria-label="Ceremonies"></div>
             </div>
-            <div id="ceremony-rail" class="pill-rail" role="tablist" aria-label="Ceremonies"></div>
 
             <div class="rail-header">
               <span class="rail-title">Category</span>
@@ -127,6 +129,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="./app.js?v=20261213c"></script>
+  <script type="module" src="./app.js?v=20261213d"></script>
 </body>
 </html>
