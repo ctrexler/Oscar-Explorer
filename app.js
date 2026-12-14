@@ -728,7 +728,168 @@ function renderStage() {
     return;
   }
 
+function createCardElement(item, categoryName, { isPersonSearch = false, delayIndex = 0, isNested = false } = {}) {
+  const card = document.createElement("div");
+  card.setAttribute("role", "button");
+  card.setAttribute("tabindex", "0");
+  const isExpanded = state.expandedId === item.id;
+  card.className = `nominee-card${item.winner ? " winner" : ""}${isNested ? " nested-nominee-card" : ""}${isExpanded ? " expanded" : ""}`;
+  if (!isNested) {
+    card.style.animationDelay = `${Math.min(delayIndex, 12) * 32}ms`;
+  }
+
+  const winsCount = item.relatedCategories
+    ? item.relatedCategories.filter((rc) => rc.winner).length
+    : 0;
+  const nomsCount = item.relatedCategories ? item.relatedCategories.length : 0;
+
+  const categoriesHtml =
+    item.relatedCategories && item.relatedCategories.length
+      ? `
+        <div class="detail-group">
+          <span class="detail-label">Winner: ${winsCount} &nbsp;•&nbsp; Nominated: ${nomsCount}</span>
+          <div class="related-cat-list">
+            ${item.relatedCategories
+              .map((rc) => {
+                const catPeople = isPersonCategory(rc.category)
+                  ? splitPeopleNames(rc.people)
+                  : [];
+                return `
+                  <div class="related-cat-box${rc.winner ? " winner" : ""}">
+                    <button
+                      type="button"
+                      class="related-cat-btn"
+                      data-action="category"
+                      data-ceremony-id="${escapeHtml(item.ceremonyId || "")}"
+                      data-category="${escapeHtml(rc.category)}"
+                      data-winner="${rc.winner ? "1" : "0"}"
+                    >${rc.winner ? "★ " : ""}${escapeHtml(rc.category)}</button>
+                    ${
+                      catPeople.length
+                        ? `<div class="related-people-chips">
+                            ${catPeople
+                              .map(
+                                (person) =>
+                                  `<button type="button" class="person-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
+                              )
+                              .join("")}
+                          </div>`
+                        : ""
+                    }
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+      `
+      : isPersonCategory(categoryName) && splitPeopleNames(item.people).length
+        ? `
+          <div class="detail-group">
+            <div class="related-people-chips">
+              ${splitPeopleNames(item.people)
+                .map(
+                  (person) =>
+                    `<button type="button" class="person-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        `
+        : "";
+
+  const songTitle = isSongCategory(categoryName) && item.notes?.length ? item.notes[0] : "";
+  const remainingNotes = songTitle ? item.notes.slice(1) : item.notes || [];
+
+  const notesHtml =
+    remainingNotes.length
+      ? `<div class="detail-group">${remainingNotes.map((n) => `<div>${escapeHtml(n)}</div>`).join("")}</div>`
+      : "";
+
+  const cardTitle = isPersonSearch ? item.workTitle || item.title : item.title;
+  const cardSub = songTitle || (isPersonSearch ? "" : item.subtitle);
+
+  card.innerHTML = `
+    <div class="card-eyebrow">
+      <span class="card-year">${escapeHtml(item.ceremonyLabel || "")}</span>
+      <span class="badge${item.winner ? " winner" : ""}">
+        ${item.winner ? "Winner" : "Nominee"}
+      </span>
+    </div>
+    <div class="card-top">
+      <div>
+        <h3 class="card-title">${escapeHtml(cardTitle)}</h3>
+        ${cardSub ? `<p class="card-sub">${escapeHtml(cardSub)}</p>` : ""}
+      </div>
+    </div>
+    <div class="card-details">
+      <div class="card-details-inner">
+        <div class="card-details-content">
+          ${categoriesHtml}
+          ${notesHtml}
+        </div>
+      </div>
+    </div>
+  `;
+
+  const toggleCard = () => {
+    state.expandedId = state.expandedId === item.id ? null : item.id;
+    card.classList.toggle("expanded", state.expandedId === item.id);
+  };
+
+  card.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-action]");
+    if (chip) {
+      e.stopPropagation();
+      if (chip.dataset.action === "person") {
+        pushNavHistory();
+        const pName = chip.dataset.person || "";
+        applySearch(pName, { switchToAll: true, personName: pName });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (chip.dataset.action === "category") {
+        pushNavHistory();
+        const targetCat = chip.dataset.category || ALL_CATEGORIES;
+        const targetCeremonyId = chip.dataset.ceremonyId || "";
+        state.searchQuery = "";
+        state.activePersonSearch = "";
+        els.searchInput.value = "";
+        updateSearchClearButton();
+        state.winnersOnly = false;
+        els.winnersToggle.setAttribute("aria-pressed", "false");
+        state.selectedCategory = targetCat;
+        state.expandedId = null;
+        state.renderLimit = 120;
+        if (targetCeremonyId && targetCeremonyId !== state.selectedCeremonyId) {
+          selectCeremony(targetCeremonyId);
+        } else {
+          renderFiltersSummary();
+          renderCategoryRail();
+          renderStage();
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
+    if (isNested) {
+      e.stopPropagation();
+    }
+    toggleCard();
+  });
+
+  card.addEventListener("keydown", (e) => {
+    if (e.target === card && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      if (isNested) e.stopPropagation();
+      toggleCard();
+    }
+  });
+
+  return card;
+}
+
+  const nestNomineesInWinners = !query && !state.winnersOnly;
   let cardIndex = 0;
+
   for (const group of groups) {
     if (cardIndex >= state.renderLimit) break;
 
@@ -739,167 +900,71 @@ function renderStage() {
       els.stage.appendChild(heading);
     }
 
+    if (nestNomineesInWinners) {
+      const winners = group.entries.filter((e) => e.winner);
+      const nomineesByCeremony = new Map();
+      for (const item of group.entries) {
+        if (item.winner) continue;
+        const key = item.ceremonyId || item.ceremonyLabel || "";
+        if (!nomineesByCeremony.has(key)) nomineesByCeremony.set(key, []);
+        nomineesByCeremony.get(key).push(item);
+      }
+
+      const attachedCeremonies = new Set();
+      for (const winnerItem of winners) {
+        if (cardIndex >= state.renderLimit) break;
+        const card = createCardElement(winnerItem, group.category, {
+          isPersonSearch: false,
+          delayIndex: cardIndex,
+        });
+        cardIndex += 1;
+
+        const key = winnerItem.ceremonyId || winnerItem.ceremonyLabel || "";
+        const yearNominees = nomineesByCeremony.get(key);
+        if (yearNominees && yearNominees.length && !attachedCeremonies.has(key)) {
+          attachedCeremonies.add(key);
+          const nomSection = document.createElement("div");
+          nomSection.className = "nominees-section";
+          nomSection.innerHTML = `<div class="nominees-section-header">Nominees (${yearNominees.length})</div>`;
+          const nomList = document.createElement("div");
+          nomList.className = "nominees-section-list";
+          for (const nom of yearNominees) {
+            nomList.appendChild(
+              createCardElement(nom, group.category, {
+                isPersonSearch: false,
+                isNested: true,
+              })
+            );
+          }
+          nomSection.appendChild(nomList);
+          card.appendChild(nomSection);
+        }
+
+        els.stage.appendChild(card);
+      }
+      continue;
+    }
+
     for (const item of group.entries) {
       if (cardIndex >= state.renderLimit) break;
-      const card = document.createElement("div");
-      card.setAttribute("role", "button");
-      card.setAttribute("tabindex", "0");
-      const isExpanded = state.expandedId === item.id;
-      card.className = `nominee-card${item.winner ? " winner" : ""}${isExpanded ? " expanded" : ""}`;
-      card.style.animationDelay = `${Math.min(cardIndex, 12) * 32}ms`;
+      const card = createCardElement(item, group.category, {
+        isPersonSearch,
+        delayIndex: cardIndex,
+      });
       cardIndex += 1;
-
-      const winsCount = item.relatedCategories
-        ? item.relatedCategories.filter((rc) => rc.winner).length
-        : 0;
-      const nomsCount = item.relatedCategories ? item.relatedCategories.length : 0;
-
-      const categoriesHtml =
-        item.relatedCategories && item.relatedCategories.length
-          ? `
-            <div class="detail-group">
-              <span class="detail-label">Winner: ${winsCount} &nbsp;•&nbsp; Nominated: ${nomsCount}</span>
-              <div class="related-cat-list">
-                ${item.relatedCategories
-                  .map((rc) => {
-                    const catPeople = isPersonCategory(rc.category)
-                      ? splitPeopleNames(rc.people)
-                      : [];
-                    return `
-                      <div class="related-cat-box${rc.winner ? " winner" : ""}">
-                        <button
-                          type="button"
-                          class="related-cat-btn"
-                          data-action="category"
-                          data-ceremony-id="${escapeHtml(item.ceremonyId || "")}"
-                          data-category="${escapeHtml(rc.category)}"
-                          data-winner="${rc.winner ? "1" : "0"}"
-                        >${rc.winner ? "★ " : ""}${escapeHtml(rc.category)}</button>
-                        ${
-                          catPeople.length
-                            ? `<div class="related-people-chips">
-                                ${catPeople
-                                  .map(
-                                    (person) =>
-                                      `<button type="button" class="person-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
-                                  )
-                                  .join("")}
-                              </div>`
-                            : ""
-                        }
-                      </div>
-                    `;
-                  })
-                  .join("")}
-              </div>
-            </div>
-          `
-          : isPersonCategory(group.category) && splitPeopleNames(item.people).length
-            ? `
-              <div class="detail-group">
-                <div class="related-people-chips">
-                  ${splitPeopleNames(item.people)
-                    .map(
-                      (person) =>
-                        `<button type="button" class="person-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
-                    )
-                    .join("")}
-                </div>
-              </div>
-            `
-            : "";
-
-      const songTitle = isSongCategory(group.category) && item.notes?.length ? item.notes[0] : "";
-      const remainingNotes = songTitle ? item.notes.slice(1) : item.notes || [];
-
-      const notesHtml =
-        remainingNotes.length
-          ? `<div class="detail-group">${remainingNotes.map((n) => `<div>${escapeHtml(n)}</div>`).join("")}</div>`
-          : "";
-
-      const cardTitle = isPersonSearch ? item.workTitle || item.title : item.title;
-      const cardSub = songTitle || (isPersonSearch ? "" : item.subtitle);
-
-      card.innerHTML = `
-        <div class="card-eyebrow">
-          <span class="card-year">${escapeHtml(item.ceremonyLabel || "")}</span>
-          <span class="badge${item.winner ? " winner" : ""}">
-            ${item.winner ? "Winner" : "Nominee"}
-          </span>
-        </div>
-        <div class="card-top">
-          <div>
-            <h3 class="card-title">${escapeHtml(cardTitle)}</h3>
-            ${cardSub ? `<p class="card-sub">${escapeHtml(cardSub)}</p>` : ""}
-          </div>
-        </div>
-        <div class="card-details">
-          <div class="card-details-inner">
-            <div class="card-details-content">
-              ${categoriesHtml}
-              ${notesHtml}
-            </div>
-          </div>
-        </div>
-      `;
-
-      const toggleCard = () => {
-        state.expandedId = state.expandedId === item.id ? null : item.id;
-        card.classList.toggle("expanded", state.expandedId === item.id);
-      };
-
-      card.addEventListener("click", (e) => {
-        const chip = e.target.closest("[data-action]");
-        if (chip) {
-          e.stopPropagation();
-          if (chip.dataset.action === "person") {
-            pushNavHistory();
-            const pName = chip.dataset.person || "";
-            applySearch(pName, { switchToAll: true, personName: pName });
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          } else if (chip.dataset.action === "category") {
-            pushNavHistory();
-            const targetCat = chip.dataset.category || ALL_CATEGORIES;
-            const targetCeremonyId = chip.dataset.ceremonyId || "";
-            state.searchQuery = "";
-            state.activePersonSearch = "";
-            els.searchInput.value = "";
-            updateSearchClearButton();
-            state.winnersOnly = false;
-            els.winnersToggle.setAttribute("aria-pressed", "false");
-            state.selectedCategory = targetCat;
-            state.expandedId = null;
-            state.renderLimit = 120;
-            if (targetCeremonyId && targetCeremonyId !== state.selectedCeremonyId) {
-              selectCeremony(targetCeremonyId);
-            } else {
-              renderFiltersSummary();
-              renderCategoryRail();
-              renderStage();
-            }
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }
-          return;
-        }
-        toggleCard();
-      });
-
-      card.addEventListener("keydown", (e) => {
-        if (e.target === card && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          toggleCard();
-        }
-      });
-
       els.stage.appendChild(card);
     }
   }
 
-  if (totalCount > state.renderLimit) {
+  const topLevelCount = nestNomineesInWinners
+    ? groups.reduce((sum, g) => sum + g.entries.filter((e) => e.winner).length, 0)
+    : totalCount;
+
+  if (topLevelCount > state.renderLimit) {
     const moreBtn = document.createElement("button");
     moreBtn.type = "button";
     moreBtn.className = "show-more-btn";
-    const remaining = totalCount - state.renderLimit;
+    const remaining = topLevelCount - state.renderLimit;
     moreBtn.textContent = `Show ${Math.min(120, remaining)} more (${remaining} remaining)`;
     moreBtn.addEventListener("click", () => {
       state.renderLimit += 120;
