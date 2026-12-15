@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261215b";
+import { createTriviaController } from "./trivia.js?v=20261215c";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -603,7 +603,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261215b");
+    const res = await fetch("./oscars-data.json?v=20261215c");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
@@ -1517,9 +1517,11 @@ function buildSearchIndex() {
       for (const e of g.entries || []) {
         if (e.workTitle) {
           movieSet.add(e.workTitle);
-          const m = (e.searchText || "").match(/([A-Za-z0-9'’&:.\- ]+?) Collection\b/);
-          if (m) {
-            const franchiseName = m[1].trim();
+          const st = e.searchText || "";
+          const idx = st.lastIndexOf(e.workTitle);
+          const tail = idx >= 0 ? st.slice(idx + e.workTitle.length).trim() : "";
+          if (/\s+Collection$/i.test(tail)) {
+            const franchiseName = tail.replace(/\s+Collection$/i, "").trim();
             if (franchiseName) {
               if (!franchiseToMovies.has(franchiseName)) {
                 franchiseToMovies.set(franchiseName, new Set());
