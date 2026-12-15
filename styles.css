@@ -169,16 +169,18 @@ body {
 
 .search-dropdown {
   position: absolute;
-  top: calc(100% + 6px);
+  bottom: calc(100% + 6px);
+  top: auto;
   left: 0;
   right: 0;
-  z-index: 40;
-  max-height: 54dvh;
+  z-index: 60;
+  max-height: 46dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 14px;
   border: 1.5px solid rgba(230, 184, 76, 0.55);
   background: var(--surface-elevated);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.7);
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -343,6 +345,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  overscroll-behavior: contain;
+}
+
+.bottom-dock:not(.expanded) .range-block {
+  display: none;
 }
 
 .bottom-dock[hidden] {
@@ -394,8 +401,9 @@ body {
 
 .wheel-col-label {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
   font-size: 0.68rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -405,19 +413,20 @@ body {
 }
 
 .wheel-track {
-  height: 112px;
+  height: 126px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
-  padding: 38px 4px;
+  padding: 40px 4px;
   border-radius: 12px;
   border: 1px solid var(--border);
   background:
     linear-gradient(
       to bottom,
-      rgba(11, 11, 16, 0.78) 0%,
-      rgba(230, 184, 76, 0.06) 36%,
-      rgba(230, 184, 76, 0.06) 64%,
-      rgba(11, 11, 16, 0.78) 100%
+      rgba(11, 11, 16, 0.82) 0%,
+      rgba(230, 184, 76, 0.07) 32%,
+      rgba(230, 184, 76, 0.07) 68%,
+      rgba(11, 11, 16, 0.82) 100%
     );
   display: flex;
   flex-direction: column;
@@ -431,8 +440,7 @@ body {
 }
 
 .bottom-dock.expanded .wheel-track {
-  height: 46dvh;
-  max-height: 360px;
+  height: min(54dvh, 420px);
   padding: 6px 4px;
   scroll-snap-type: none;
   background: rgba(11, 11, 16, 0.55);
@@ -441,13 +449,13 @@ body {
 .wheel-track .pill {
   flex: 0 0 auto;
   width: 100%;
-  min-height: 34px;
-  padding: 5px 6px;
+  min-height: 32px;
+  padding: 4px 6px;
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 500;
   line-height: 1.2;
   display: grid;
@@ -464,10 +472,19 @@ body {
 }
 
 .wheel-track .pill.active {
+  min-height: 46px;
+  padding: 8px 6px;
+  font-size: 0.9rem;
   background: var(--gold-soft);
-  border-color: rgba(230, 184, 76, 0.65);
+  border-color: rgba(230, 184, 76, 0.7);
   color: var(--gold);
-  font-weight: 700;
+  font-weight: 750;
+}
+
+.bottom-dock.expanded .wheel-track .pill.active {
+  min-height: 36px;
+  padding: 5px 6px;
+  font-size: 0.84rem;
 }
 
 .range-block {

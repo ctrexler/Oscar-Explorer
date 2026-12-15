@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261215e";
+import { createTriviaController } from "./trivia.js?v=20261215f";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -601,7 +601,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261215e");
+    const res = await fetch("./oscars-data.json?v=20261215f");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
@@ -748,10 +748,12 @@ function renderCeremonyRail() {
     : state.selectedDecade === ALL_DECADES
       ? state.ceremonies
       : state.ceremonies.filter((c) => getDecade(c.year) === state.selectedDecade);
-  els.ceremonySummary.textContent =
-    state.selectedDecade === ALL_DECADES
-      ? `${inScope.length} total`
-      : `${inScope.length} in ${state.selectedDecade}`;
+  if (els.ceremonySummary) {
+    els.ceremonySummary.textContent =
+      state.selectedDecade === ALL_DECADES
+        ? `${inScope.length} total`
+        : `${inScope.length} in ${state.selectedDecade}`;
+  }
 
   if (state.selectedDecade === ALL_DECADES) {
     els.ceremonySection.hidden = true;
