@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261215a";
+import { createTriviaController } from "./trivia.js?v=20261215b";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -50,6 +50,9 @@ const navHistory = [];
 let filmCreditsMap = new Map();
 let searchIndexPeople = [];
 let searchIndexMovies = [];
+let searchIndexFranchises = [];
+let franchiseToMovies = new Map();
+let movieToFranchise = new Map();
 
 const state = {
   apiKey: localStorage.getItem(STORAGE_KEY) || "",
@@ -65,6 +68,7 @@ const state = {
   winnersOnly: false,
   filtersCollapsed: false,
   searchQuery: "",
+  searchMode: "",
   activePersonSearch: "",
   renderLimit: 120,
   expandedId: null,
@@ -91,9 +95,11 @@ const els = {
   filtersSummaryBottom: document.getElementById("filters-summary-bottom"),
   yearRangeLabel: document.getElementById("year-range-label"),
   yearRangeFill: document.getElementById("year-range-fill"),
+  rangeSliderWrap: document.getElementById("range-slider-wrap"),
   yearMinInput: document.getElementById("year-min"),
   yearMaxInput: document.getElementById("year-max"),
   personBanner: document.getElementById("person-banner"),
+  searchSwitchBtn: document.getElementById("search-switch-btn"),
   decadeRail: document.getElementById("decade-rail"),
   ceremonySummary: document.getElementById("ceremony-summary"),
   ceremonySection: document.getElementById("ceremony-section"),
@@ -597,7 +603,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261215a");
+    const res = await fetch("./oscars-data.json?v=20261215b");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
@@ -705,19 +711,7 @@ function renderDecadeRail() {
       state.sliderFiltering = false;
       state.selectedDecade = dec;
       syncYearRangeToDecade(dec);
-      if (dec === ALL_DECADES || state.selectedCeremonyId === ALL_DECADE_ID) {
-        selectCeremony(ALL_DECADE_ID);
-        return;
-      }
-      const firstInDecade = state.ceremonies.find((c) => getDecade(c.year) === dec);
-      if (firstInDecade && firstInDecade.id !== state.selectedCeremonyId) {
-        selectCeremony(firstInDecade.id);
-      } else {
-        renderYearRange();
-        renderFiltersSummary();
-        renderDecadeRail();
-        renderCeremonyRail();
-      }
+      selectCeremony(ALL_DECADE_ID);
     });
     els.decadeRail.appendChild(btn);
   }
@@ -806,15 +800,28 @@ function renderStage() {
     els.resultCount.textContent = "0 entries";
     els.personBanner.hidden = true;
     els.personBanner.textContent = "";
+    els.searchSwitchBtn.hidden = true;
     els.stage.innerHTML = `<div class="status-box">Select a year/decade and a category above to view results.</div>`;
     return;
   }
+  const franchiseMoviesSet =
+    state.searchMode === "franchise" ? franchiseToMovies.get(state.searchQuery) : null;
+
   const groups = getVisibleGroups()
     .filter((g) => state.selectedCategory === ALL_CATEGORIES || g.category === state.selectedCategory)
     .map((g) => {
       const filtered = g.entries.filter((item) => {
         if (state.winnersOnly && !item.winner) return false;
         if (!query) return true;
+        if (state.searchMode === "movie") {
+          return (
+            (item.workTitle && item.workTitle.toLowerCase() === query) ||
+            item.title.toLowerCase() === query
+          );
+        }
+        if (state.searchMode === "franchise" && franchiseMoviesSet) {
+          return Boolean(item.workTitle && franchiseMoviesSet.has(item.workTitle));
+        }
         return (
           item.title.toLowerCase().includes(query) ||
           item.subtitle.toLowerCase().includes(query) ||
@@ -856,7 +863,9 @@ function renderStage() {
     }
   }
 
-  const isPersonSearch = Boolean(query && detectedPerson);
+  const isPersonSearch = Boolean(
+    query && detectedPerson && state.searchMode !== "movie" && state.searchMode !== "franchise"
+  );
 
   // Build Credited Films (Oscar-nominated films they worked on via TMDB, not personally nominated)
   const creditedFilms = [];
@@ -901,10 +910,18 @@ function renderStage() {
   if (isPersonSearch) {
     els.personBanner.textContent = detectedPerson;
     els.personBanner.hidden = false;
+  } else if (query) {
+    els.personBanner.textContent =
+      state.searchMode === "franchise"
+        ? `${state.searchQuery} (Franchise)`
+        : state.searchQuery.trim();
+    els.personBanner.hidden = false;
   } else {
     els.personBanner.hidden = true;
     els.personBanner.textContent = "";
   }
+
+  updateSearchSwitchButton(query);
 
   if (!groups.length && !creditedFilms.length) {
     els.stage.innerHTML = `<div class="status-box">No matching nominees or winners found.</div>`;
@@ -1239,6 +1256,7 @@ function pushNavHistory() {
     filtersCollapsed: state.filtersCollapsed,
     winnersOnly: state.winnersOnly,
     searchQuery: state.searchQuery,
+    searchMode: state.searchMode,
     activePersonSearch: state.activePersonSearch,
     expandedId: state.expandedId,
     renderLimit: state.renderLimit,
@@ -1266,6 +1284,7 @@ async function goBack() {
   state.sliderFiltering = Boolean(prev.sliderFiltering);
   state.winnersOnly = prev.winnersOnly;
   state.searchQuery = prev.searchQuery;
+  state.searchMode = prev.searchMode || "";
   state.activePersonSearch = prev.activePersonSearch;
   state.expandedId = prev.expandedId;
   state.renderLimit = prev.renderLimit;
@@ -1300,8 +1319,9 @@ function updateSearchClearButton() {
   els.searchClearBtn.hidden = !hasText;
 }
 
-function applySearch(query, { switchToAll = false, personName = "" } = {}) {
+function applySearch(query, { switchToAll = false, personName = "", searchMode = "" } = {}) {
   state.searchQuery = query;
+  state.searchMode = searchMode;
   state.activePersonSearch = personName;
   state.renderLimit = 120;
   els.searchInput.value = query;
@@ -1452,6 +1472,32 @@ els.filtersToggleBottom.addEventListener("keydown", (e) => {
 els.yearMinInput.addEventListener("input", () => handleYearRangeInput("min"));
 els.yearMaxInput.addEventListener("input", () => handleYearRangeInput("max"));
 
+els.rangeSliderWrap.addEventListener("pointerdown", (e) => {
+  if (e.target === els.yearMinInput || e.target === els.yearMaxInput) return;
+  const rect = els.rangeSliderWrap.getBoundingClientRect();
+  if (!rect.width) return;
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const tappedYear = Math.round(state.minBound + ratio * (state.maxBound - state.minBound));
+
+  if (tappedYear <= state.yearMin) {
+    els.yearMinInput.value = String(tappedYear);
+    handleYearRangeInput("min");
+  } else if (tappedYear >= state.yearMax) {
+    els.yearMaxInput.value = String(tappedYear);
+    handleYearRangeInput("max");
+  } else {
+    const distMin = Math.abs(tappedYear - state.yearMin);
+    const distMax = Math.abs(state.yearMax - tappedYear);
+    if (distMin <= distMax) {
+      els.yearMinInput.value = String(tappedYear);
+      handleYearRangeInput("min");
+    } else {
+      els.yearMaxInput.value = String(tappedYear);
+      handleYearRangeInput("max");
+    }
+  }
+});
+
 els.filtersToggle.addEventListener("click", toggleFiltersPanel);
 els.filtersToggleBottom.addEventListener("click", () => {
   toggleFiltersPanel();
@@ -1463,10 +1509,28 @@ els.filtersToggleBottom.addEventListener("click", () => {
 function buildSearchIndex() {
   const peopleSet = new Set();
   const movieSet = new Set();
+  franchiseToMovies = new Map();
+  movieToFranchise = new Map();
+
   for (const c of state.ceremonies) {
     for (const g of c.results || []) {
       for (const e of g.entries || []) {
-        if (e.workTitle) movieSet.add(e.workTitle);
+        if (e.workTitle) {
+          movieSet.add(e.workTitle);
+          const m = (e.searchText || "").match(/([A-Za-z0-9'’&:.\- ]+?) Collection\b/);
+          if (m) {
+            const franchiseName = m[1].trim();
+            if (franchiseName) {
+              if (!franchiseToMovies.has(franchiseName)) {
+                franchiseToMovies.set(franchiseName, new Set());
+              }
+              franchiseToMovies.get(franchiseName).add(e.workTitle);
+              if (!movieToFranchise.has(e.workTitle)) {
+                movieToFranchise.set(e.workTitle, franchiseName);
+              }
+            }
+          }
+        }
         for (const p of splitPeopleNames(e.people)) {
           peopleSet.add(p);
         }
@@ -1480,7 +1544,49 @@ function buildSearchIndex() {
   }
   searchIndexPeople = [...peopleSet].sort((a, b) => a.localeCompare(b));
   searchIndexMovies = [...movieSet].sort((a, b) => a.localeCompare(b));
+  searchIndexFranchises = [...franchiseToMovies.keys()].sort((a, b) => a.localeCompare(b));
 }
+
+function updateSearchSwitchButton(query) {
+  if (!query) {
+    els.searchSwitchBtn.hidden = true;
+    els.searchSwitchBtn.textContent = "";
+    return;
+  }
+
+  if (state.searchMode === "movie") {
+    const matchedFranchise =
+      movieToFranchise.get(state.searchQuery) ||
+      searchIndexFranchises.find((f) => f.toLowerCase() === query);
+    if (matchedFranchise) {
+      els.searchSwitchBtn.textContent = `View "${matchedFranchise} (Franchise)" instead`;
+      els.searchSwitchBtn.dataset.switchMode = "franchise";
+      els.searchSwitchBtn.dataset.switchVal = matchedFranchise;
+      els.searchSwitchBtn.hidden = false;
+      return;
+    }
+  } else if (state.searchMode === "franchise") {
+    const exactMovie = searchIndexMovies.find((m) => m.toLowerCase() === query);
+    if (exactMovie) {
+      els.searchSwitchBtn.textContent = `View "${exactMovie} (Movie)" instead`;
+      els.searchSwitchBtn.dataset.switchMode = "movie";
+      els.searchSwitchBtn.dataset.switchVal = exactMovie;
+      els.searchSwitchBtn.hidden = false;
+      return;
+    }
+  }
+
+  els.searchSwitchBtn.hidden = true;
+  els.searchSwitchBtn.textContent = "";
+}
+
+els.searchSwitchBtn.addEventListener("click", () => {
+  const mode = els.searchSwitchBtn.dataset.switchMode;
+  const val = els.searchSwitchBtn.dataset.switchVal || "";
+  if (!mode || !val) return;
+  pushNavHistory();
+  applySearch(val, { switchToAll: true, searchMode: mode });
+});
 
 function hideSearchDropdown() {
   els.searchDropdown.hidden = true;
@@ -1508,8 +1614,9 @@ function renderSearchDropdown(raw) {
 
   const peopleMatches = findTopMatches(searchIndexPeople, q, 6);
   const movieMatches = findTopMatches(searchIndexMovies, q, 6);
+  const franchiseMatches = findTopMatches(searchIndexFranchises, q, 5);
 
-  if (!peopleMatches.length && !movieMatches.length) {
+  if (!peopleMatches.length && !movieMatches.length && !franchiseMatches.length) {
     hideSearchDropdown();
     return;
   }
@@ -1533,6 +1640,15 @@ function renderSearchDropdown(raw) {
       )
       .join("");
   }
+  if (franchiseMatches.length) {
+    html += `<div class="dropdown-heading">Franchises</div>`;
+    html += franchiseMatches
+      .map(
+        (name) =>
+          `<button type="button" class="dropdown-item" data-dd-type="franchise" data-dd-val="${escapeHtml(name)}">${escapeHtml(name)} (Franchise)</button>`
+      )
+      .join("");
+  }
 
   els.searchDropdown.innerHTML = html;
   els.searchDropdown.hidden = false;
@@ -1545,9 +1661,11 @@ els.searchDropdown.addEventListener("click", (e) => {
   const type = btn.dataset.ddType;
   hideSearchDropdown();
   if (type === "person") {
-    applySearch(val, { switchToAll: true, personName: val });
+    applySearch(val, { switchToAll: true, personName: val, searchMode: "person" });
+  } else if (type === "franchise") {
+    applySearch(val, { switchToAll: true, searchMode: "franchise" });
   } else {
-    applySearch(val, { switchToAll: true });
+    applySearch(val, { switchToAll: true, searchMode: "movie" });
   }
 });
 
@@ -1608,6 +1726,7 @@ function resetToDefault() {
   updateBackButton();
 
   state.searchQuery = "";
+  state.searchMode = "";
   state.activePersonSearch = "";
   els.searchInput.value = "";
   updateSearchClearButton();
