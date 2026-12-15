@@ -994,7 +994,14 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
       isNested
         ? ""
         : `<div class="card-eyebrow">
-            <span class="card-year">${escapeHtml(item.ceremonyLabel || "")}</span>
+            <button
+              type="button"
+              class="card-year"
+              data-action="category"
+              data-ceremony-id="${escapeHtml(item.ceremonyId || "")}"
+              data-category="${escapeHtml(categoryName)}"
+              data-winner="${item.winner ? "1" : "0"}"
+            >${escapeHtml(item.ceremonyLabel || "")}</button>
             ${badgeHtml}
           </div>`
     }
