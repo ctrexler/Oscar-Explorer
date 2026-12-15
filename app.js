@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261215d";
+import { createTriviaController } from "./trivia.js?v=20261215e";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -89,9 +89,6 @@ const els = {
   winnersToggle: document.getElementById("winners-toggle"),
   filtersPanel: document.getElementById("filters-panel"),
   filtersToggle: document.getElementById("filters-toggle"),
-  drawerCloseBtn: document.getElementById("drawer-close-btn"),
-  drawerBackdrop: document.getElementById("drawer-backdrop"),
-  filtersTitle: document.getElementById("filters-title"),
   filtersSummary: document.getElementById("filters-summary"),
   yearRangeLabel: document.getElementById("year-range-label"),
   yearRangeFill: document.getElementById("year-range-fill"),
@@ -604,7 +601,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261215d");
+    const res = await fetch("./oscars-data.json?v=20261215e");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
@@ -715,6 +712,13 @@ function syncYearRangeToDecade(dec) {
   }
 }
 
+function centerActiveInWheel(railEl) {
+  if (!railEl || !state.filtersCollapsed) return;
+  const active = railEl.querySelector(".pill.active");
+  if (!active) return;
+  railEl.scrollTop = active.offsetTop - railEl.clientHeight / 2 + active.clientHeight / 2;
+}
+
 function renderDecadeRail() {
   const source = state.sliderFiltering ? getCeremoniesInRange() : state.ceremonies;
   const decades = [ALL_DECADES, ...new Set(source.map((c) => getDecade(c.year)))];
@@ -735,6 +739,7 @@ function renderDecadeRail() {
     });
     els.decadeRail.appendChild(btn);
   }
+  requestAnimationFrame(() => centerActiveInWheel(els.decadeRail));
 }
 
 function renderCeremonyRail() {
@@ -776,6 +781,7 @@ function renderCeremonyRail() {
     btn.addEventListener("click", () => selectCeremony(ceremony.id));
     els.ceremonyRail.appendChild(btn);
   }
+  requestAnimationFrame(() => centerActiveInWheel(els.ceremonyRail));
 }
 
 function getVisibleGroups() {
@@ -806,6 +812,7 @@ function renderCategoryRail() {
     });
     els.categoryRail.appendChild(btn);
   }
+  requestAnimationFrame(() => centerActiveInWheel(els.categoryRail));
 }
 
 function renderStage() {
@@ -1385,7 +1392,6 @@ function renderFiltersSummary() {
   const catText = state.selectedCategory || "No Category";
   const summary = `${ceremonyText} • ${catText}`;
   els.filtersSummary.textContent = summary;
-  els.filtersTitle.textContent = "Selections";
   updateClearSelectionsButtons();
 }
 
@@ -1406,12 +1412,18 @@ function updateClearSelectionsButtons() {
 
 function setFiltersCollapsed(collapsed) {
   state.filtersCollapsed = collapsed;
-  const isOpen = !collapsed;
-  els.filtersPanel.classList.toggle("open", isOpen);
-  els.filtersPanel.setAttribute("aria-hidden", String(collapsed));
-  els.drawerBackdrop.hidden = collapsed;
-  els.filtersToggle.setAttribute("aria-expanded", String(isOpen));
+  const isExpanded = !collapsed;
+  els.filtersPanel.classList.toggle("expanded", isExpanded);
+  els.filtersToggle.textContent = isExpanded ? "▼ Collapse" : "▲ Expand";
+  els.filtersToggle.setAttribute("aria-expanded", String(isExpanded));
   renderFiltersSummary();
+  if (collapsed) {
+    requestAnimationFrame(() => {
+      centerActiveInWheel(els.decadeRail);
+      centerActiveInWheel(els.ceremonyRail);
+      centerActiveInWheel(els.categoryRail);
+    });
+  }
 }
 
 function toggleFiltersPanel() {
@@ -1471,15 +1483,7 @@ for (const clearBtn of document.querySelectorAll("[data-clear-selections]")) {
   });
 }
 
-els.filtersToggle.addEventListener("keydown", (e) => {
-  if (e.target === els.filtersToggle && (e.key === "Enter" || e.key === " ")) {
-    e.preventDefault();
-    toggleFiltersPanel();
-  }
-});
-
-els.drawerCloseBtn.addEventListener("click", () => setFiltersCollapsed(true));
-els.drawerBackdrop.addEventListener("click", () => setFiltersCollapsed(true));
+els.filtersToggle.addEventListener("click", toggleFiltersPanel);
 
 els.yearMinInput.addEventListener("input", () => handleYearRangeInput("min"));
 els.yearMaxInput.addEventListener("input", () => handleYearRangeInput("max"));
@@ -1509,8 +1513,6 @@ els.rangeSliderWrap.addEventListener("pointerdown", (e) => {
     }
   }
 });
-
-els.filtersToggle.addEventListener("click", toggleFiltersPanel);
 
 function buildSearchIndex() {
   const peopleSet = new Set();
@@ -1712,6 +1714,7 @@ function setTriviaMode(enabled) {
   inTriviaMode = enabled;
   els.explorerControls.hidden = enabled;
   els.stage.hidden = enabled;
+  els.filtersPanel.hidden = enabled;
   els.triviaView.hidden = !enabled;
   els.triviaNavBtn.textContent = enabled ? "← Explorer" : "★ Trivia";
   if (enabled) {
