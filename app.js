@@ -1,9 +1,10 @@
-import { createTriviaController } from "./trivia.js?v=20261215g";
+import { createTriviaController } from "./trivia.js?v=20261215h";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
 const ALL_CATEGORIES = "All Categories";
 const ALL_DECADES = "All Decades";
+const CUSTOM_OPT = "Custom";
 const ALL_DECADE_ID = "__ALL_DECADE__";
 
 const DEMO_CEREMONIES = [
@@ -378,7 +379,9 @@ function getCeremoniesInRange() {
 
 function getCeremoniesForSelection() {
   const inRange = getCeremoniesInRange();
-  if (state.selectedDecade === ALL_DECADES) return inRange;
+  if (state.selectedDecade === ALL_DECADES || state.selectedDecade === CUSTOM_OPT) {
+    return inRange;
+  }
   return inRange.filter((c) => getDecade(c.year) === state.selectedDecade);
 }
 
@@ -605,7 +608,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261215g");
+    const res = await fetch("./oscars-data.json?v=20261215h");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
@@ -724,8 +727,10 @@ function centerActiveInWheel(railEl) {
 }
 
 function renderDecadeRail() {
-  const source = state.sliderFiltering ? getCeremoniesInRange() : state.ceremonies;
-  const decades = [ALL_DECADES, ...new Set(source.map((c) => getDecade(c.year)))];
+  const allDecades = [...new Set(state.ceremonies.map((c) => getDecade(c.year)))];
+  const decades = state.sliderFiltering
+    ? [CUSTOM_OPT, ALL_DECADES, ...allDecades]
+    : [ALL_DECADES, ...allDecades];
   if (!decades.includes(state.selectedDecade)) {
     state.selectedDecade = ALL_DECADES;
   }
@@ -736,6 +741,7 @@ function renderDecadeRail() {
     btn.className = `pill${dec === state.selectedDecade ? " active" : ""}`;
     btn.textContent = dec;
     btn.addEventListener("click", () => {
+      if (dec === CUSTOM_OPT) return;
       state.sliderFiltering = false;
       state.selectedDecade = dec;
       syncYearRangeToDecade(dec);
@@ -747,39 +753,25 @@ function renderDecadeRail() {
 }
 
 function renderCeremonyRail() {
-  const inScope = state.sliderFiltering
-    ? getCeremoniesForSelection()
-    : state.selectedDecade === ALL_DECADES
-      ? state.ceremonies
-      : state.ceremonies.filter((c) => getDecade(c.year) === state.selectedDecade);
-  if (els.ceremonySummary) {
-    els.ceremonySummary.textContent =
-      state.selectedDecade === ALL_DECADES
-        ? `${inScope.length} total`
-        : `${inScope.length} in ${state.selectedDecade}`;
-  }
-
-  if (state.selectedDecade === ALL_DECADES) {
-    els.ceremonySection.hidden = true;
-    els.ceremonyRail.innerHTML = "";
-    return;
-  }
-
   els.ceremonySection.hidden = false;
   els.ceremonyRail.innerHTML = "";
 
-  const allDecadeBtn = document.createElement("button");
-  allDecadeBtn.type = "button";
-  allDecadeBtn.className = `pill${state.selectedCeremonyId === ALL_DECADE_ID ? " active" : ""}`;
-  allDecadeBtn.textContent = `All ${state.selectedDecade}`;
-  allDecadeBtn.addEventListener("click", () => {
-    state.sliderFiltering = false;
+  const allOptBtn = document.createElement("button");
+  allOptBtn.type = "button";
+  allOptBtn.className = `pill${state.selectedCeremonyId === ALL_DECADE_ID ? " active" : ""}`;
+  allOptBtn.textContent = state.sliderFiltering
+    ? CUSTOM_OPT
+    : state.selectedDecade === ALL_DECADES
+      ? "All Decades"
+      : `All ${state.selectedDecade}`;
+  allOptBtn.addEventListener("click", () => {
+    if (state.sliderFiltering) return;
     syncYearRangeToDecade(state.selectedDecade);
     selectCeremony(ALL_DECADE_ID);
   });
-  els.ceremonyRail.appendChild(allDecadeBtn);
+  els.ceremonyRail.appendChild(allOptBtn);
 
-  for (const ceremony of inScope) {
+  for (const ceremony of state.ceremonies) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}`;
@@ -1456,8 +1448,41 @@ function handleYearRangeInput(source) {
   }
   state.yearMin = minVal;
   state.yearMax = maxVal;
+
+  // Check if slider matches full range, a single ceremony, or an exact decade
+  if (minVal === state.minBound && maxVal === state.maxBound) {
+    state.sliderFiltering = false;
+    state.selectedDecade = ALL_DECADES;
+    renderYearRange();
+    selectCeremony(ALL_DECADE_ID);
+    return;
+  }
+
+  if (minVal === maxVal) {
+    const exactCer = state.ceremonies.find((c) => c.year === minVal);
+    if (exactCer) {
+      state.sliderFiltering = false;
+      state.selectedDecade = getDecade(exactCer.year);
+      renderYearRange();
+      selectCeremony(exactCer.id);
+      return;
+    }
+  }
+
+  const allDecades = [...new Set(state.ceremonies.map((c) => getDecade(c.year)))];
+  for (const dec of allDecades) {
+    const decYears = state.ceremonies.filter((c) => getDecade(c.year) === dec).map((c) => c.year);
+    if (decYears.length && minVal === Math.min(...decYears) && maxVal === Math.max(...decYears)) {
+      state.sliderFiltering = false;
+      state.selectedDecade = dec;
+      renderYearRange();
+      selectCeremony(ALL_DECADE_ID);
+      return;
+    }
+  }
+
   state.sliderFiltering = true;
-  state.selectedDecade = ALL_DECADES;
+  state.selectedDecade = CUSTOM_OPT;
   renderYearRange();
   selectCeremony(ALL_DECADE_ID);
 }

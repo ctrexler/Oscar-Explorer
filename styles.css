@@ -348,9 +348,30 @@ body {
   overscroll-behavior: contain;
 }
 
-.bottom-dock:not(.expanded) .range-block,
-.bottom-dock:not(.expanded) .search-wrap {
-  display: none;
+.dock-extra {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s var(--ease-out);
+}
+
+.bottom-dock.expanded .dock-extra {
+  grid-template-rows: 1fr;
+}
+
+.dock-extra-inner {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bottom-dock:not(.expanded) .dock-extra-inner {
+  visibility: hidden;
+}
+
+.bottom-dock.expanded .dock-extra-inner {
+  overflow: visible;
 }
 
 .bottom-dock[hidden] {
@@ -367,10 +388,10 @@ body {
 .dock-expand-btn {
   position: absolute;
   top: -28px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 14px;
+  left: auto;
   min-height: 28px;
-  padding: 2px 16px;
+  padding: 2px 14px;
   border-radius: 12px 12px 0 0;
   border: 2px solid rgba(230, 184, 76, 0.72);
   border-bottom: none;
@@ -471,7 +492,7 @@ body {
 }
 
 .bottom-dock.expanded .wheel-track {
-  height: min(60dvh, 460px);
+  height: min(46dvh, 360px);
   padding: 4px;
   gap: 2px;
   scroll-snap-type: none;
