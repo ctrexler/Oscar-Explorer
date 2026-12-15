@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261215c" />
+  <link rel="stylesheet" href="./styles.css?v=20261215d" />
 </head>
 <body>
   <div class="app-shell">
@@ -47,91 +47,25 @@
         <div id="search-dropdown" class="search-dropdown" hidden></div>
       </div>
 
-      <!-- Collapsible Options Grids -->
-      <div class="filters-panel" id="filters-panel">
-        <div
-          id="filters-toggle"
-          class="filters-toggle"
-          role="button"
-          tabindex="0"
-          aria-expanded="true"
-          aria-controls="filters-body"
-        >
-          <span class="filters-toggle-text">
-            <span class="rail-title" id="filters-title">Collapse Selections</span>
-            <span class="filters-summary" id="filters-summary"></span>
-          </span>
-          <span class="filters-toggle-actions">
-            <button type="button" class="search-clear-btn clear-selections-btn" data-clear-selections>
-              Clear Selections
-            </button>
-            <span class="chevron" aria-hidden="true">▾</span>
-          </span>
-        </div>
-
-        <div class="filters-body" id="filters-body">
-          <div class="filters-body-inner">
-            <div class="range-block">
-              <div class="rail-header">
-                <span class="rail-title">Years</span>
-                <span class="range-readout" id="year-range-label">1929 – 2026</span>
-              </div>
-              <div class="range-slider-wrap" id="range-slider-wrap">
-                <div class="range-track"></div>
-                <div class="range-track-fill" id="year-range-fill"></div>
-                <input id="year-min" type="range" min="1929" max="2026" value="1929" aria-label="Start year" />
-                <input id="year-max" type="range" min="1929" max="2026" value="2026" aria-label="End year" />
-              </div>
-              <div class="range-ticks" aria-hidden="true">
-                <span>1929</span>
-                <span>'50s</span>
-                <span>'70s</span>
-                <span>'90s</span>
-                <span>2026</span>
-              </div>
-            </div>
-
-            <div class="rail-header">
-              <span class="rail-title">Decade</span>
-              <span class="hint" id="ceremony-summary"></span>
-            </div>
-            <div id="decade-rail" class="pill-rail compact" role="tablist" aria-label="Decades"></div>
-
-            <div id="ceremony-section" class="filter-section">
-              <div class="rail-header">
-                <span class="rail-title">Ceremony</span>
-                <span class="hint">Tap a year</span>
-              </div>
-              <div id="ceremony-rail" class="pill-rail" role="tablist" aria-label="Ceremonies"></div>
-            </div>
-
-            <div class="rail-header">
-              <span class="rail-title">Category</span>
-              <span class="hint">With winners</span>
-            </div>
-            <div id="category-rail" class="pill-rail" role="tablist" aria-label="Categories"></div>
-          </div>
-        </div>
-
-        <div
-          id="filters-toggle-bottom"
-          class="filters-toggle filters-toggle-bottom"
-          role="button"
-          tabindex="0"
-          aria-expanded="true"
-          aria-controls="filters-body"
-        >
-          <span class="filters-toggle-text">
-            <span class="rail-title">Collapse Selections</span>
-            <span class="filters-summary" id="filters-summary-bottom"></span>
-          </span>
-          <span class="filters-toggle-actions">
-            <button type="button" class="search-clear-btn clear-selections-btn" data-clear-selections>
-              Clear Selections
-            </button>
-            <span class="chevron" aria-hidden="true">▾</span>
-          </span>
-        </div>
+      <!-- Single Trigger for Left Slide-Out Selections Drawer -->
+      <div
+        id="filters-toggle"
+        class="filters-panel drawer-trigger"
+        role="button"
+        tabindex="0"
+        aria-expanded="false"
+        aria-controls="filters-panel"
+      >
+        <span class="filters-toggle-text">
+          <span class="rail-title" id="filters-title">Selections</span>
+          <span class="filters-summary" id="filters-summary"></span>
+        </span>
+        <span class="filters-toggle-actions">
+          <button type="button" class="search-clear-btn clear-selections-btn" data-clear-selections>
+            Clear Selections
+          </button>
+          <span class="chevron drawer-chevron" aria-hidden="true">›</span>
+        </span>
       </div>
 
       <!-- Always-accessible Quick Bar above cards -->
@@ -155,6 +89,55 @@
     <main id="trivia-view" class="trivia-view" aria-live="polite" hidden></main>
   </div>
 
-  <script type="module" src="./app.js?v=20261215c"></script>
+  <!-- Left Slide-Out Selections Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="filters-panel" class="filters-drawer" aria-label="Selections" aria-hidden="true">
+    <div class="drawer-header">
+      <span class="rail-title">Selections</span>
+      <div class="filters-toggle-actions">
+        <button type="button" class="search-clear-btn clear-selections-btn" data-clear-selections>
+          Clear Selections
+        </button>
+        <button id="drawer-close-btn" class="drawer-close-btn" type="button">Done</button>
+      </div>
+    </div>
+    <div class="drawer-scroll">
+      <div class="range-block">
+        <div class="rail-header">
+          <span class="rail-title">Years</span>
+          <span class="range-readout" id="year-range-label">1929 – 2026</span>
+        </div>
+        <div class="range-slider-wrap" id="range-slider-wrap">
+          <div class="range-track"></div>
+          <div class="range-track-fill" id="year-range-fill"></div>
+          <input id="year-min" type="range" min="1929" max="2026" value="1929" aria-label="Start year" />
+          <input id="year-max" type="range" min="1929" max="2026" value="2026" aria-label="End year" />
+        </div>
+        <div id="range-ticks" class="range-ticks" aria-hidden="true"></div>
+      </div>
+
+      <div class="rail-header">
+        <span class="rail-title">Decade</span>
+        <span class="hint" id="ceremony-summary"></span>
+      </div>
+      <div id="decade-rail" class="pill-rail compact" role="tablist" aria-label="Decades"></div>
+
+      <div id="ceremony-section" class="filter-section">
+        <div class="rail-header">
+          <span class="rail-title">Ceremony</span>
+          <span class="hint">Tap a year</span>
+        </div>
+        <div id="ceremony-rail" class="pill-rail" role="tablist" aria-label="Ceremonies"></div>
+      </div>
+
+      <div class="rail-header">
+        <span class="rail-title">Category</span>
+        <span class="hint">With winners</span>
+      </div>
+      <div id="category-rail" class="pill-rail" role="tablist" aria-label="Categories"></div>
+    </div>
+  </aside>
+
+  <script type="module" src="./app.js?v=20261215d"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261215c";
+import { createTriviaController } from "./trivia.js?v=20261215d";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -66,7 +66,7 @@ const state = {
   selectedCeremonyId: DEMO_CEREMONIES[0].id,
   selectedCategory: ALL_CATEGORIES,
   winnersOnly: false,
-  filtersCollapsed: false,
+  filtersCollapsed: true,
   searchQuery: "",
   searchMode: "",
   activePersonSearch: "",
@@ -89,13 +89,14 @@ const els = {
   winnersToggle: document.getElementById("winners-toggle"),
   filtersPanel: document.getElementById("filters-panel"),
   filtersToggle: document.getElementById("filters-toggle"),
-  filtersToggleBottom: document.getElementById("filters-toggle-bottom"),
+  drawerCloseBtn: document.getElementById("drawer-close-btn"),
+  drawerBackdrop: document.getElementById("drawer-backdrop"),
   filtersTitle: document.getElementById("filters-title"),
   filtersSummary: document.getElementById("filters-summary"),
-  filtersSummaryBottom: document.getElementById("filters-summary-bottom"),
   yearRangeLabel: document.getElementById("year-range-label"),
   yearRangeFill: document.getElementById("year-range-fill"),
   rangeSliderWrap: document.getElementById("range-slider-wrap"),
+  rangeTicks: document.getElementById("range-ticks"),
   yearMinInput: document.getElementById("year-min"),
   yearMaxInput: document.getElementById("year-max"),
   personBanner: document.getElementById("person-banner"),
@@ -603,7 +604,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261215c");
+    const res = await fetch("./oscars-data.json?v=20261215d");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
@@ -678,6 +679,25 @@ function renderYearRange() {
   const rightPct = ((state.yearMax - state.minBound) / span) * 100;
   els.yearRangeFill.style.left = `${leftPct}%`;
   els.yearRangeFill.style.width = `${Math.max(0, rightPct - leftPct)}%`;
+
+  if (els.rangeTicks) {
+    const marks = [
+      { year: state.minBound, label: String(state.minBound), cls: "edge-start" },
+      ...[1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010].map((y) => ({
+        year: y,
+        label: `'${String(y).slice(2)}`,
+        cls: "",
+      })),
+      { year: state.maxBound, label: String(state.maxBound), cls: "edge-end" },
+    ];
+    els.rangeTicks.innerHTML = marks
+      .filter((m) => m.year >= state.minBound && m.year <= state.maxBound)
+      .map((m) => {
+        const pct = ((m.year - state.minBound) / span) * 100;
+        return `<span class="range-tick ${m.cls}" style="left:${pct}%">${m.label}</span>`;
+      })
+      .join("");
+  }
 }
 
 function syncYearRangeToDecade(dec) {
@@ -1365,10 +1385,7 @@ function renderFiltersSummary() {
   const catText = state.selectedCategory || "No Category";
   const summary = `${ceremonyText} • ${catText}`;
   els.filtersSummary.textContent = summary;
-  els.filtersSummaryBottom.textContent = summary;
-  els.filtersTitle.textContent = state.filtersCollapsed
-    ? "Change Selections"
-    : "Collapse Selections";
+  els.filtersTitle.textContent = "Selections";
   updateClearSelectionsButtons();
 }
 
@@ -1389,9 +1406,11 @@ function updateClearSelectionsButtons() {
 
 function setFiltersCollapsed(collapsed) {
   state.filtersCollapsed = collapsed;
-  els.filtersPanel.classList.toggle("collapsed", collapsed);
-  els.filtersToggle.setAttribute("aria-expanded", String(!collapsed));
-  els.filtersToggleBottom.setAttribute("aria-expanded", String(!collapsed));
+  const isOpen = !collapsed;
+  els.filtersPanel.classList.toggle("open", isOpen);
+  els.filtersPanel.setAttribute("aria-hidden", String(collapsed));
+  els.drawerBackdrop.hidden = collapsed;
+  els.filtersToggle.setAttribute("aria-expanded", String(isOpen));
   renderFiltersSummary();
 }
 
@@ -1459,15 +1478,8 @@ els.filtersToggle.addEventListener("keydown", (e) => {
   }
 });
 
-els.filtersToggleBottom.addEventListener("keydown", (e) => {
-  if (e.target === els.filtersToggleBottom && (e.key === "Enter" || e.key === " ")) {
-    e.preventDefault();
-    toggleFiltersPanel();
-    if (state.filtersCollapsed) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }
-});
+els.drawerCloseBtn.addEventListener("click", () => setFiltersCollapsed(true));
+els.drawerBackdrop.addEventListener("click", () => setFiltersCollapsed(true));
 
 els.yearMinInput.addEventListener("input", () => handleYearRangeInput("min"));
 els.yearMaxInput.addEventListener("input", () => handleYearRangeInput("max"));
@@ -1499,12 +1511,6 @@ els.rangeSliderWrap.addEventListener("pointerdown", (e) => {
 });
 
 els.filtersToggle.addEventListener("click", toggleFiltersPanel);
-els.filtersToggleBottom.addEventListener("click", () => {
-  toggleFiltersPanel();
-  if (state.filtersCollapsed) {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-});
 
 function buildSearchIndex() {
   const peopleSet = new Set();
@@ -1518,7 +1524,8 @@ function buildSearchIndex() {
         if (e.workTitle) {
           movieSet.add(e.workTitle);
           const st = e.searchText || "";
-          const idx = st.lastIndexOf(e.workTitle);
+          const searchBefore = Math.max(0, st.length - e.workTitle.length - 12);
+          const idx = st.lastIndexOf(e.workTitle, searchBefore);
           const tail = idx >= 0 ? st.slice(idx + e.workTitle.length).trim() : "";
           if (/\s+Collection$/i.test(tail)) {
             const franchiseName = tail.replace(/\s+Collection$/i, "").trim();
