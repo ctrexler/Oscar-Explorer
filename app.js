@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261215f";
+import { createTriviaController } from "./trivia.js?v=20261215g";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -481,9 +481,13 @@ async function selectCeremony(ceremonyId) {
   }
 }
 
+function setWinnersOnly(val) {
+  state.winnersOnly = Boolean(val);
+  els.winnersToggle.checked = state.winnersOnly;
+}
+
 function enableWinnersOnly() {
-  state.winnersOnly = true;
-  els.winnersToggle.setAttribute("aria-pressed", "true");
+  setWinnersOnly(true);
 }
 
 function ensureValidCategory() {
@@ -601,7 +605,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261215f");
+    const res = await fetch("./oscars-data.json?v=20261215g");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
@@ -1125,8 +1129,7 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
         state.activePersonSearch = "";
         els.searchInput.value = "";
         updateSearchClearButton();
-        state.winnersOnly = false;
-        els.winnersToggle.setAttribute("aria-pressed", "false");
+        setWinnersOnly(false);
         state.selectedCategory = targetCat;
         state.expandedId = null;
         state.renderLimit = 120;
@@ -1311,7 +1314,7 @@ async function goBack() {
   state.yearMin = prev.yearMin ?? state.minBound;
   state.yearMax = prev.yearMax ?? state.maxBound;
   state.sliderFiltering = Boolean(prev.sliderFiltering);
-  state.winnersOnly = prev.winnersOnly;
+  setWinnersOnly(prev.winnersOnly);
   state.searchQuery = prev.searchQuery;
   state.searchMode = prev.searchMode || "";
   state.activePersonSearch = prev.activePersonSearch;
@@ -1321,7 +1324,6 @@ async function goBack() {
   els.searchInput.value = prev.searchQuery;
   updateSearchClearButton();
   hideSearchDropdown();
-  els.winnersToggle.setAttribute("aria-pressed", String(prev.winnersOnly));
   setFiltersCollapsed(Boolean(prev.filtersCollapsed));
 
   if (ceremonyChanged) {
@@ -1357,8 +1359,7 @@ function applySearch(query, { switchToAll = false, personName = "", searchMode =
   updateSearchClearButton();
 
   if (switchToAll && query.trim().length > 0) {
-    state.winnersOnly = false;
-    els.winnersToggle.setAttribute("aria-pressed", "false");
+    setWinnersOnly(false);
     state.yearMin = state.minBound;
     state.yearMax = state.maxBound;
     state.selectedDecade = ALL_DECADES;
@@ -1745,8 +1746,7 @@ function resetToDefault() {
   els.searchInput.value = "";
   updateSearchClearButton();
 
-  state.winnersOnly = false;
-  els.winnersToggle.setAttribute("aria-pressed", "false");
+  setWinnersOnly(false);
 
   state.selectedCategory = ALL_CATEGORIES;
   state.expandedId = null;
@@ -1763,9 +1763,8 @@ function resetToDefault() {
 els.brandResetBtn.addEventListener("click", resetToDefault);
 els.backBtn.addEventListener("click", goBack);
 
-els.winnersToggle.addEventListener("click", () => {
-  state.winnersOnly = !state.winnersOnly;
-  els.winnersToggle.setAttribute("aria-pressed", String(state.winnersOnly));
+els.winnersToggle.addEventListener("change", () => {
+  setWinnersOnly(els.winnersToggle.checked);
   renderStage();
 });
 
