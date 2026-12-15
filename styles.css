@@ -163,6 +163,61 @@ body {
   gap: 9px;
 }
 
+.search-wrap {
+  position: relative;
+}
+
+.search-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 54dvh;
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1.5px solid rgba(230, 184, 76, 0.55);
+  background: var(--surface-elevated);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.search-dropdown[hidden] {
+  display: none;
+}
+
+.dropdown-heading {
+  padding: 6px 10px 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.dropdown-item {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  padding: 9px 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.dropdown-item:active,
+.dropdown-item:hover {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
 .toolbar {
   display: flex;
   gap: 8px;

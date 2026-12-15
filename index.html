@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0b10" />
-  <title>Oscars Explorer</title>
+  <title>Oscar Explorer</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261214ac" />
+  <link rel="stylesheet" href="./styles.css?v=20261215a" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,30 +19,33 @@
       <header class="top-bar">
         <button id="brand-reset-btn" class="brand" type="button" aria-label="Reset to latest Oscars">
           <span class="trophy-dot" aria-hidden="true">★</span>
-          <h1>Oscars Explorer</h1>
+          <h1>Oscar Explorer</h1>
         </button>
         <button id="trivia-nav-btn" class="trivia-nav-btn" type="button">★ Trivia</button>
       </header>
 
       <section id="explorer-controls" class="controls" aria-label="Filters">
       <!-- Quick Search at the top -->
-      <form id="search-form" class="toolbar">
-        <label class="search-box">
-          <span class="search-icon" aria-hidden="true">⌕</span>
-          <input
-            id="search-input"
-            type="search"
-            placeholder="Filter film, person, or category…"
-            autocomplete="off"
-          />
-          <button id="search-clear-btn" class="search-clear-btn" type="button" hidden>
-            Clear Search
+      <div class="search-wrap">
+        <form id="search-form" class="toolbar">
+          <label class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search film or person…"
+              autocomplete="off"
+            />
+            <button id="search-clear-btn" class="search-clear-btn" type="button" hidden>
+              Clear Search
+            </button>
+          </label>
+          <button id="search-submit-btn" class="search-submit-btn" type="submit">
+            Search
           </button>
-        </label>
-        <button id="search-submit-btn" class="search-submit-btn" type="submit">
-          Search
-        </button>
-      </form>
+        </form>
+        <div id="search-dropdown" class="search-dropdown" hidden></div>
+      </div>
 
       <!-- Collapsible Options Grids -->
       <div class="filters-panel" id="filters-panel">
@@ -144,6 +147,6 @@
     <main id="trivia-view" class="trivia-view" aria-live="polite" hidden></main>
   </div>
 
-  <script type="module" src="./app.js?v=20261214ac"></script>
+  <script type="module" src="./app.js?v=20261215a"></script>
 </body>
 </html>

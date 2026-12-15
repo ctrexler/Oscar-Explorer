@@ -446,7 +446,7 @@ export function createTriviaController({ container, getCeremonies, getFilmCredit
     container.innerHTML = `
       <div class="trivia-setup-card">
         <div class="trivia-hero">
-          <h2>Oscars Trivia</h2>
+          <h2>Oscar Trivia</h2>
           <p class="subtitle">Test your Academy Awards knowledge across 98 ceremonies</p>
         </div>
 

@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261214ab";
+import { createTriviaController } from "./trivia.js?v=20261215a";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -48,6 +48,8 @@ const DEMO_CEREMONIES = [
 const resultsCache = new Map();
 const navHistory = [];
 let filmCreditsMap = new Map();
+let searchIndexPeople = [];
+let searchIndexMovies = [];
 
 const state = {
   apiKey: localStorage.getItem(STORAGE_KEY) || "",
@@ -77,6 +79,7 @@ const els = {
   triviaView: document.getElementById("trivia-view"),
   searchForm: document.getElementById("search-form"),
   searchInput: document.getElementById("search-input"),
+  searchDropdown: document.getElementById("search-dropdown"),
   searchClearBtn: document.getElementById("search-clear-btn"),
   backBtn: document.getElementById("back-btn"),
   winnersToggle: document.getElementById("winners-toggle"),
@@ -102,6 +105,27 @@ const els = {
 
 function getDecade(year) {
   return `${Math.floor(year / 10) * 10}s`;
+}
+
+function formatOrdinal(n) {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return String(n);
+  const mod100 = num % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${num}th`;
+  switch (num % 10) {
+    case 1:
+      return `${num}st`;
+    case 2:
+      return `${num}nd`;
+    case 3:
+      return `${num}rd`;
+    default:
+      return `${num}th`;
+  }
+}
+
+function fixLabelOrdinals(label) {
+  return String(label || "").replace(/^(\d+)(?:st|nd|rd|th)\b/i, (_, d) => formatOrdinal(d));
 }
 
 function asArray(val) {
@@ -573,7 +597,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261214y");
+    const res = await fetch("./oscars-data.json?v=20261215a");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
@@ -586,20 +610,25 @@ async function loadAllCeremonies() {
         filmCreditsMap.set(film, parsed);
       }
     }
-    const baseCeremonies = (payload.ceremonies || []).map((c) => ({
-      ...c,
-      results: attachRelatedCategories(
-        asArray(c.results).map((g) => ({
-          ...g,
-          entries: asArray(g.entries).map((e) => ({
-            ...e,
-            people: asArray(e.people),
-            notes: asArray(e.notes),
-            relatedCategories: [],
-          })),
-        }))
-      ),
-    }));
+    const baseCeremonies = (payload.ceremonies || []).map((c) => {
+      const fixedLabel = fixLabelOrdinals(c.label);
+      return {
+        ...c,
+        label: fixedLabel,
+        results: attachRelatedCategories(
+          asArray(c.results).map((g) => ({
+            ...g,
+            entries: asArray(g.entries).map((e) => ({
+              ...e,
+              ceremonyLabel: fixLabelOrdinals(e.ceremonyLabel || fixedLabel),
+              people: asArray(e.people),
+              notes: asArray(e.notes),
+              relatedCategories: [],
+            })),
+          }))
+        ),
+      };
+    });
     const cachedUpdates = await getCachedUpdates();
 
     const mergedMap = new Map(baseCeremonies.map((c) => [c.id, c]));
@@ -610,6 +639,7 @@ async function loadAllCeremonies() {
     state.ceremonies = [...mergedMap.values()].sort(
       (a, b) => b.year - a.year || b.id.localeCompare(a.id)
     );
+    buildSearchIndex();
     const years = state.ceremonies.map((c) => c.year);
     state.minBound = Math.min(...years);
     state.maxBound = Math.max(...years);
@@ -789,8 +819,7 @@ function renderStage() {
           item.title.toLowerCase().includes(query) ||
           item.subtitle.toLowerCase().includes(query) ||
           (item.searchText || "").toLowerCase().includes(query) ||
-          (item.ceremonyLabel || "").toLowerCase().includes(query) ||
-          g.category.toLowerCase().includes(query)
+          (item.ceremonyLabel || "").toLowerCase().includes(query)
         );
       });
       return { category: g.category, entries: filtered };
@@ -1204,6 +1233,10 @@ function pushNavHistory() {
     selectedDecade: state.selectedDecade,
     selectedCeremonyId: state.selectedCeremonyId,
     selectedCategory: state.selectedCategory,
+    yearMin: state.yearMin,
+    yearMax: state.yearMax,
+    sliderFiltering: state.sliderFiltering,
+    filtersCollapsed: state.filtersCollapsed,
     winnersOnly: state.winnersOnly,
     searchQuery: state.searchQuery,
     activePersonSearch: state.activePersonSearch,
@@ -1221,11 +1254,16 @@ async function goBack() {
 
   const ceremonyChanged =
     prev.selectedCeremonyId !== state.selectedCeremonyId ||
-    prev.selectedDecade !== state.selectedDecade;
+    prev.selectedDecade !== state.selectedDecade ||
+    prev.yearMin !== state.yearMin ||
+    prev.yearMax !== state.yearMax;
 
   state.selectedDecade = prev.selectedDecade;
   state.selectedCeremonyId = prev.selectedCeremonyId;
   state.selectedCategory = prev.selectedCategory;
+  state.yearMin = prev.yearMin ?? state.minBound;
+  state.yearMax = prev.yearMax ?? state.maxBound;
+  state.sliderFiltering = Boolean(prev.sliderFiltering);
   state.winnersOnly = prev.winnersOnly;
   state.searchQuery = prev.searchQuery;
   state.activePersonSearch = prev.activePersonSearch;
@@ -1234,7 +1272,9 @@ async function goBack() {
 
   els.searchInput.value = prev.searchQuery;
   updateSearchClearButton();
+  hideSearchDropdown();
   els.winnersToggle.setAttribute("aria-pressed", String(prev.winnersOnly));
+  setFiltersCollapsed(Boolean(prev.filtersCollapsed));
 
   if (ceremonyChanged) {
     if (prev.selectedCeremonyId === ALL_DECADE_ID) {
@@ -1420,17 +1460,117 @@ els.filtersToggleBottom.addEventListener("click", () => {
   }
 });
 
+function buildSearchIndex() {
+  const peopleSet = new Set();
+  const movieSet = new Set();
+  for (const c of state.ceremonies) {
+    for (const g of c.results || []) {
+      for (const e of g.entries || []) {
+        if (e.workTitle) movieSet.add(e.workTitle);
+        for (const p of splitPeopleNames(e.people)) {
+          peopleSet.add(p);
+        }
+      }
+    }
+  }
+  for (const credits of filmCreditsMap.values()) {
+    for (const cr of credits) {
+      if (cr.name) peopleSet.add(cr.name);
+    }
+  }
+  searchIndexPeople = [...peopleSet].sort((a, b) => a.localeCompare(b));
+  searchIndexMovies = [...movieSet].sort((a, b) => a.localeCompare(b));
+}
+
+function hideSearchDropdown() {
+  els.searchDropdown.hidden = true;
+  els.searchDropdown.innerHTML = "";
+}
+
+function findTopMatches(list, q, limit = 6) {
+  const starts = [];
+  const contains = [];
+  for (const item of list) {
+    const low = item.toLowerCase();
+    if (low.startsWith(q)) starts.push(item);
+    else if (low.includes(q)) contains.push(item);
+    if (starts.length >= limit) break;
+  }
+  return starts.concat(contains).slice(0, limit);
+}
+
+function renderSearchDropdown(raw) {
+  const q = raw.trim().toLowerCase();
+  if (q.length < 3) {
+    hideSearchDropdown();
+    return;
+  }
+
+  const peopleMatches = findTopMatches(searchIndexPeople, q, 6);
+  const movieMatches = findTopMatches(searchIndexMovies, q, 6);
+
+  if (!peopleMatches.length && !movieMatches.length) {
+    hideSearchDropdown();
+    return;
+  }
+
+  let html = "";
+  if (peopleMatches.length) {
+    html += `<div class="dropdown-heading">People</div>`;
+    html += peopleMatches
+      .map(
+        (name) =>
+          `<button type="button" class="dropdown-item" data-dd-type="person" data-dd-val="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+      )
+      .join("");
+  }
+  if (movieMatches.length) {
+    html += `<div class="dropdown-heading">Movies</div>`;
+    html += movieMatches
+      .map(
+        (title) =>
+          `<button type="button" class="dropdown-item" data-dd-type="movie" data-dd-val="${escapeHtml(title)}">${escapeHtml(title)}</button>`
+      )
+      .join("");
+  }
+
+  els.searchDropdown.innerHTML = html;
+  els.searchDropdown.hidden = false;
+}
+
+els.searchDropdown.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-dd-type]");
+  if (!btn) return;
+  const val = btn.dataset.ddVal || "";
+  const type = btn.dataset.ddType;
+  hideSearchDropdown();
+  if (type === "person") {
+    applySearch(val, { switchToAll: true, personName: val });
+  } else {
+    applySearch(val, { switchToAll: true });
+  }
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".search-wrap")) {
+    hideSearchDropdown();
+  }
+});
+
 els.searchInput.addEventListener("input", () => {
   updateSearchClearButton();
+  renderSearchDropdown(els.searchInput.value);
 });
 
 els.searchForm.addEventListener("submit", (e) => {
   e.preventDefault();
+  hideSearchDropdown();
   const q = els.searchInput.value;
   applySearch(q, { switchToAll: q.trim().length > 0 });
 });
 
 els.searchClearBtn.addEventListener("click", () => {
+  hideSearchDropdown();
   applySearch("");
 });
 
