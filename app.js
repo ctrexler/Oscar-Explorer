@@ -1,7 +1,8 @@
-import { createTriviaController } from "./trivia.js?v=20261215i";
+import { createTriviaController } from "./trivia.js?v=20261215j";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
+const THEME_KEY = "oscar_explorer_theme";
 const ALL_CATEGORIES = "All Categories";
 const ALL_DECADES = "All Decades";
 const CUSTOM_OPT = "Custom";
@@ -79,7 +80,13 @@ const state = {
 
 const els = {
   brandResetBtn: document.getElementById("brand-reset-btn"),
-  triviaNavBtn: document.getElementById("trivia-nav-btn"),
+  headerMenuBtn: document.getElementById("header-menu-btn"),
+  headerMenuDropdown: document.getElementById("header-menu-dropdown"),
+  menuTriviaBtn: document.getElementById("menu-trivia-btn"),
+  menuThemeBtn: document.getElementById("menu-theme-btn"),
+  menuAboutBtn: document.getElementById("menu-about-btn"),
+  aboutDialog: document.getElementById("about-dialog"),
+  aboutCloseBtn: document.getElementById("about-close-btn"),
   explorerControls: document.getElementById("explorer-controls"),
   triviaView: document.getElementById("trivia-view"),
   searchForm: document.getElementById("search-form"),
@@ -609,7 +616,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261215i");
+    const res = await fetch("./oscars-data.json?v=20261215j");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
@@ -1428,12 +1435,6 @@ function setFiltersCollapsed(collapsed) {
   }
 }
 
-els.dockBackdrop.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  setFiltersCollapsed(true);
-});
-
 els.dockBackdrop.addEventListener("click", (e) => {
   e.preventDefault();
   e.stopPropagation();
@@ -1779,6 +1780,41 @@ const trivia = createTriviaController({
   getFilmCreditsMap: () => filmCreditsMap,
 });
 
+function applyTheme(theme) {
+  const isLight = theme === "light";
+  document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", isLight ? "#f6f3ea" : "#0b0b10");
+  if (els.menuThemeBtn) {
+    els.menuThemeBtn.textContent = isLight ? "☾ Dark Theme" : "☀ Light Theme";
+  }
+  try {
+    localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+
+function closeHeaderMenu() {
+  els.headerMenuDropdown.hidden = true;
+  els.headerMenuBtn.setAttribute("aria-expanded", "false");
+}
+
+els.headerMenuBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const willOpen = els.headerMenuDropdown.hidden;
+  els.headerMenuDropdown.hidden = !willOpen;
+  els.headerMenuBtn.setAttribute("aria-expanded", String(willOpen));
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".header-menu-wrap")) {
+    closeHeaderMenu();
+  }
+});
+
 function setTriviaMode(enabled) {
   inTriviaMode = enabled;
   els.explorerControls.hidden = enabled;
@@ -1786,15 +1822,37 @@ function setTriviaMode(enabled) {
   els.filtersPanel.hidden = enabled;
   if (enabled) els.dockBackdrop.hidden = true;
   els.triviaView.hidden = !enabled;
-  els.triviaNavBtn.textContent = enabled ? "← Explorer" : "★ Trivia";
+  els.menuTriviaBtn.textContent = enabled ? "← Back to Explorer" : "★ Oscar Trivia";
   if (enabled) {
     trivia.open();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 }
 
-els.triviaNavBtn.addEventListener("click", () => {
+els.menuTriviaBtn.addEventListener("click", () => {
+  closeHeaderMenu();
   setTriviaMode(!inTriviaMode);
+});
+
+els.menuThemeBtn.addEventListener("click", () => {
+  const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  applyTheme(current === "light" ? "dark" : "light");
+  closeHeaderMenu();
+});
+
+els.menuAboutBtn.addEventListener("click", () => {
+  closeHeaderMenu();
+  els.aboutDialog.showModal();
+});
+
+els.aboutCloseBtn.addEventListener("click", () => {
+  els.aboutDialog.close();
+});
+
+els.aboutDialog.addEventListener("click", (e) => {
+  if (e.target === els.aboutDialog) {
+    els.aboutDialog.close();
+  }
 });
 
 function resetToDefault() {

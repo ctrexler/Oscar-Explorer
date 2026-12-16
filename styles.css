@@ -7,8 +7,25 @@
   --muted: #a19fb0;
   --gold: #e6b84c;
   --gold-soft: rgba(230, 184, 76, 0.16);
+  --dock-bg: rgba(19, 19, 31, 0.97);
+  --wheel-bg: rgba(11, 11, 16, 0.82);
+  --nested-bg: rgba(11, 11, 16, 0.55);
   --radius: 16px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="light"] {
+  --bg: #f6f3ea;
+  --surface: #ffffff;
+  --surface-elevated: #fbf9f3;
+  --border: rgba(27, 25, 21, 0.12);
+  --text: #1b1915;
+  --muted: #665f52;
+  --gold: #a56e06;
+  --gold-soft: rgba(180, 125, 16, 0.13);
+  --dock-bg: rgba(252, 250, 245, 0.97);
+  --wheel-bg: rgba(239, 234, 222, 0.9);
+  --nested-bg: rgba(242, 238, 228, 0.78);
 }
 
 * {
@@ -60,9 +77,12 @@ body {
   justify-content: center;
 }
 
-.trivia-nav-btn {
+.header-menu-wrap {
   position: absolute;
   right: 0;
+}
+
+.trivia-nav-btn {
   min-height: 36px;
   padding: 0 12px;
   border-radius: 999px;
@@ -74,6 +94,46 @@ body {
   cursor: pointer;
   touch-action: manipulation;
   transition: transform 0.14s var(--ease-out), background 0.18s ease;
+}
+
+.header-menu-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 175px;
+  z-index: 65;
+  border-radius: 14px;
+  border: 1.5px solid rgba(230, 184, 76, 0.55);
+  background: var(--surface-elevated);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.header-menu-dropdown[hidden] {
+  display: none;
+}
+
+.header-menu-item {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  padding: 9px 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.header-menu-item:active,
+.header-menu-item:hover {
+  background: var(--gold-soft);
+  color: var(--gold);
 }
 
 .trivia-nav-btn:active {
@@ -347,11 +407,11 @@ body {
   z-index: 45;
   max-width: 680px;
   margin: 0 auto;
-  background: rgba(19, 19, 31, 0.97);
+  background: var(--dock-bg);
   backdrop-filter: blur(12px);
   border-top: 2px solid rgba(230, 184, 76, 0.72);
   border-radius: 18px 18px 0 0;
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
   padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
@@ -406,7 +466,7 @@ body {
   border-radius: 12px 12px 0 0;
   border: 2px solid rgba(230, 184, 76, 0.72);
   border-bottom: none;
-  background: rgba(19, 19, 31, 0.98);
+  background: var(--dock-bg);
   color: var(--gold);
   font-size: 0.76rem;
   font-weight: 700;
@@ -482,10 +542,10 @@ body {
   background:
     linear-gradient(
       to bottom,
-      rgba(11, 11, 16, 0.82) 0%,
-      rgba(230, 184, 76, 0.07) 32%,
-      rgba(230, 184, 76, 0.07) 68%,
-      rgba(11, 11, 16, 0.82) 100%
+      var(--wheel-bg) 0%,
+      var(--gold-soft) 32%,
+      var(--gold-soft) 68%,
+      var(--wheel-bg) 100%
     );
   display: flex;
   flex-direction: column;
@@ -1175,9 +1235,64 @@ body {
 
 .nominee-card.nested-nominee-card {
   padding: 12px 13px;
-  background: rgba(11, 11, 16, 0.55);
-  border-color: rgba(255, 255, 255, 0.09);
+  background: var(--nested-bg);
+  border-color: var(--border);
   animation: none;
+}
+
+.about-card {
+  max-height: 82dvh;
+  overflow-y: auto;
+}
+
+.about-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.about-header h2 {
+  margin: 0;
+}
+
+.about-body {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.about-body h3 {
+  margin: 14px 0 6px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.about-body ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.about-body a {
+  color: var(--gold);
+}
+
+.drawer-close-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .nominee-card.nested-nominee-card .card-title {
