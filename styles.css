@@ -328,6 +328,17 @@ body {
 }
 
 /* Bottom-Docked Wheel Selections Panel */
+.dock-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.dock-backdrop[hidden] {
+  display: none;
+}
+
 .bottom-dock {
   position: fixed;
   left: 0;

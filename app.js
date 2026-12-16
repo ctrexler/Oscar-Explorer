@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261215h";
+import { createTriviaController } from "./trivia.js?v=20261215i";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -89,6 +89,7 @@ const els = {
   backBtn: document.getElementById("back-btn"),
   winnersToggle: document.getElementById("winners-toggle"),
   filtersPanel: document.getElementById("filters-panel"),
+  dockBackdrop: document.getElementById("dock-backdrop"),
   filtersToggle: document.getElementById("filters-toggle"),
   filtersSummary: document.getElementById("filters-summary"),
   yearRangeLabel: document.getElementById("year-range-label"),
@@ -608,7 +609,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261215h");
+    const res = await fetch("./oscars-data.json?v=20261215i");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmCreditsMap = new Map();
@@ -719,11 +720,19 @@ function syncYearRangeToDecade(dec) {
   }
 }
 
-function centerActiveInWheel(railEl) {
+function centerActiveInWheel(railEl, { smooth = false } = {}) {
   if (!railEl || !state.filtersCollapsed) return;
   const active = railEl.querySelector(".pill.active");
   if (!active) return;
-  railEl.scrollTop = active.offsetTop - railEl.clientHeight / 2 + active.clientHeight / 2;
+  const targetTop = active.offsetTop - railEl.clientHeight / 2 + active.clientHeight / 2;
+  railEl.scrollTo({ top: Math.max(0, targetTop), behavior: smooth ? "smooth" : "auto" });
+}
+
+function snapAllWheels({ smooth = true } = {}) {
+  if (!state.filtersCollapsed || inTriviaMode) return;
+  centerActiveInWheel(els.decadeRail, { smooth });
+  centerActiveInWheel(els.ceremonyRail, { smooth });
+  centerActiveInWheel(els.categoryRail, { smooth });
 }
 
 function renderDecadeRail() {
@@ -1409,17 +1418,49 @@ function setFiltersCollapsed(collapsed) {
   state.filtersCollapsed = collapsed;
   const isExpanded = !collapsed;
   els.filtersPanel.classList.toggle("expanded", isExpanded);
+  els.dockBackdrop.hidden = collapsed;
   els.filtersToggle.textContent = isExpanded ? "▼ Collapse" : "▲ Expand";
   els.filtersToggle.setAttribute("aria-expanded", String(isExpanded));
   renderFiltersSummary();
   if (collapsed) {
-    requestAnimationFrame(() => {
-      centerActiveInWheel(els.decadeRail);
-      centerActiveInWheel(els.ceremonyRail);
-      centerActiveInWheel(els.categoryRail);
-    });
+    requestAnimationFrame(() => snapAllWheels({ smooth: true }));
+    setTimeout(() => snapAllWheels({ smooth: true }), 310);
   }
 }
+
+els.dockBackdrop.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  setFiltersCollapsed(true);
+});
+
+els.dockBackdrop.addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  setFiltersCollapsed(true);
+});
+
+let scrollSnapTimer = null;
+window.addEventListener(
+  "scroll",
+  () => {
+    if (!state.filtersCollapsed || inTriviaMode) return;
+    clearTimeout(scrollSnapTimer);
+    scrollSnapTimer = setTimeout(() => snapAllWheels({ smooth: true }), 90);
+  },
+  { passive: true }
+);
+
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (!state.filtersCollapsed || inTriviaMode) return;
+    if (!e.target.closest(".wheel-track")) {
+      snapAllWheels({ smooth: true });
+    }
+  },
+  { passive: true }
+);
 
 function toggleFiltersPanel() {
   setFiltersCollapsed(!state.filtersCollapsed);
@@ -1743,6 +1784,7 @@ function setTriviaMode(enabled) {
   els.explorerControls.hidden = enabled;
   els.stage.hidden = enabled;
   els.filtersPanel.hidden = enabled;
+  if (enabled) els.dockBackdrop.hidden = true;
   els.triviaView.hidden = !enabled;
   els.triviaNavBtn.textContent = enabled ? "← Explorer" : "★ Trivia";
   if (enabled) {
