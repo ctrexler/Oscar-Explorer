@@ -1073,10 +1073,16 @@ body {
   border-color: rgba(230, 184, 76, 0.42);
 }
 
-.card-poster.nested {
-  width: 32px;
-  height: 48px;
-  border-radius: 6px;
+.nominee-card.nested-nominee-card .card-top-main {
+  align-items: center;
+  gap: 8px;
+}
+
+.card-poster.nested,
+.nominee-card.nested-nominee-card .card-poster {
+  width: 20px;
+  height: 30px;
+  border-radius: 4px;
 }
 
 .card-title {

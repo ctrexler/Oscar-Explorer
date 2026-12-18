@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261218c";
+import { createTriviaController } from "./trivia.js?v=20261218d";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
