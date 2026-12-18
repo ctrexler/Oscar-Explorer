@@ -807,8 +807,46 @@ body {
   visibility: hidden;
 }
 
-.person-banner {
+.person-banner-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 4px 0 0;
+}
+
+.person-banner-wrap[hidden] {
+  display: none;
+}
+
+.banner-thumb {
+  width: 48px;
+  height: 72px;
+  border-radius: 9px;
+  object-fit: cover;
+  object-position: center top;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(230, 184, 76, 0.55);
+  background: var(--surface-elevated);
+  cursor: zoom-in;
+  transition: transform 0.16s var(--ease-out);
+}
+
+.banner-thumb.person {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+}
+
+.banner-thumb:active {
+  transform: scale(0.94);
+}
+
+.banner-thumb[hidden] {
+  display: none;
+}
+
+.person-banner {
+  margin: 0;
   font-size: 1.55rem;
   font-weight: 750;
   letter-spacing: -0.02em;
@@ -1205,6 +1243,37 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.card-poster.person {
+  object-position: center top;
+}
+
+.detail-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.view-full-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--gold);
+  font-size: 0.78rem;
+  font-style: italic;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.view-full-link:active {
+  opacity: 0.7;
 }
 
 .detail-label {

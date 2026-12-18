@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261218d";
+import { createTriviaController } from "./trivia.js?v=20261218e";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -51,6 +51,7 @@ const resultsCache = new Map();
 const navHistory = [];
 let filmCreditsMap = new Map();
 let filmPostersMap = new Map();
+let personPhotosMap = new Map();
 let searchIndexPeople = [];
 let searchIndexMovies = [];
 let searchIndexFranchises = [];
@@ -107,6 +108,8 @@ const els = {
   rangeTicks: document.getElementById("range-ticks"),
   yearMinInput: document.getElementById("year-min"),
   yearMaxInput: document.getElementById("year-max"),
+  personBannerWrap: document.getElementById("person-banner-wrap"),
+  bannerThumb: document.getElementById("banner-thumb"),
   personBanner: document.getElementById("person-banner"),
   searchSwitchBtn: document.getElementById("search-switch-btn"),
   decadeRail: document.getElementById("decade-rail"),
@@ -621,13 +624,19 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261218b");
+    const res = await fetch("./oscars-data.json?v=20261218e");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmPostersMap = new Map();
     if (payload.filmPosters && typeof payload.filmPosters === "object") {
       for (const [film, pp] of Object.entries(payload.filmPosters)) {
         if (pp) filmPostersMap.set(film, String(pp));
+      }
+    }
+    personPhotosMap = new Map();
+    if (payload.personPhotos && typeof payload.personPhotos === "object") {
+      for (const [person, pp] of Object.entries(payload.personPhotos)) {
+        if (pp) personPhotosMap.set(person, String(pp));
       }
     }
     filmCreditsMap = new Map();
@@ -967,15 +976,64 @@ function renderStage() {
   if (isPersonSearch) {
     els.personBanner.textContent = detectedPerson;
     els.personBanner.hidden = false;
+    els.personBannerWrap.hidden = false;
+    const pPhoto = personPhotosMap.get(detectedPerson) || "";
+    if (pPhoto) {
+      els.bannerThumb.src = `https://image.tmdb.org/t/p/w185${pPhoto}`;
+      els.bannerThumb.alt = `${detectedPerson} photo`;
+      els.bannerThumb.dataset.posterPath = pPhoto;
+      els.bannerThumb.dataset.posterTitle = detectedPerson;
+      els.bannerThumb.classList.add("person");
+      els.bannerThumb.hidden = false;
+      els.bannerThumb.onerror = () => {
+        els.bannerThumb.hidden = true;
+      };
+    } else {
+      els.bannerThumb.hidden = true;
+      els.bannerThumb.removeAttribute("src");
+    }
   } else if (query) {
-    els.personBanner.textContent =
+    const bannerTitle =
       state.searchMode === "franchise"
         ? `${state.searchQuery} (Franchise)`
         : state.searchQuery.trim();
+    els.personBanner.textContent = bannerTitle;
     els.personBanner.hidden = false;
+    els.personBannerWrap.hidden = false;
+    const mPoster =
+      state.searchMode !== "franchise"
+        ? filmPostersMap.get(state.searchQuery.trim()) ||
+          (() => {
+            for (const g of groups) {
+              for (const entry of g.entries) {
+                if (entry.workTitle && filmPostersMap.has(entry.workTitle)) {
+                  return filmPostersMap.get(entry.workTitle);
+                }
+              }
+            }
+            return "";
+          })()
+        : "";
+    if (mPoster) {
+      els.bannerThumb.src = `https://image.tmdb.org/t/p/w92${mPoster}`;
+      els.bannerThumb.alt = `${state.searchQuery.trim()} poster`;
+      els.bannerThumb.dataset.posterPath = mPoster;
+      els.bannerThumb.dataset.posterTitle = state.searchQuery.trim();
+      els.bannerThumb.classList.remove("person");
+      els.bannerThumb.hidden = false;
+      els.bannerThumb.onerror = () => {
+        els.bannerThumb.hidden = true;
+      };
+    } else {
+      els.bannerThumb.hidden = true;
+      els.bannerThumb.removeAttribute("src");
+    }
   } else {
     els.personBanner.hidden = true;
     els.personBanner.textContent = "";
+    els.personBannerWrap.hidden = true;
+    els.bannerThumb.hidden = true;
+    els.bannerThumb.removeAttribute("src");
   }
 
   updateSearchSwitchButton(query);
@@ -1001,11 +1059,21 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
     : 0;
   const nomsCount = item.relatedCategories ? item.relatedCategories.length : 0;
 
+  const isPersonCard = !isPersonSearch && isPersonCategory(categoryName);
+  const primaryPerson = isPersonCard ? splitPeopleNames(item.people)[0] || item.title || "" : "";
+  const fullPageTarget = isPersonCard ? primaryPerson : item.workTitle || "";
+  const fullPageLinkHtml = fullPageTarget
+    ? `<button type="button" class="view-full-link" data-action="${isPersonCard ? "full-person" : "full-movie"}" data-target="${escapeHtml(fullPageTarget)}">View ${isPersonCard ? "person" : "movie"}'s full page</button>`
+    : "";
+
   const categoriesHtml =
     item.relatedCategories && item.relatedCategories.length
       ? `
         <div class="detail-group">
-          <span class="detail-label">Winner: ${winsCount} &nbsp;•&nbsp; Nominated: ${nomsCount}</span>
+          <div class="detail-label-row">
+            <span class="detail-label">Winner: ${winsCount} &nbsp;•&nbsp; Nominated: ${nomsCount}</span>
+            ${fullPageLinkHtml}
+          </div>
           <div class="related-cat-list">
             ${item.relatedCategories
               .map((rc) => {
@@ -1091,9 +1159,14 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   }
 
   const badgeHtml = `<span class="badge${item.winner ? " winner" : ""}">${item.winner ? "Winner" : "Nominee"}</span>`;
-  const posterPath = item.workTitle ? filmPostersMap.get(item.workTitle) || "" : "";
-  const posterHtml = posterPath
-    ? `<img class="card-poster${isNested ? " nested" : ""}" src="https://image.tmdb.org/t/p/w92${escapeHtml(posterPath)}" alt="${escapeHtml(item.workTitle)} poster" data-action="poster" data-poster-path="${escapeHtml(posterPath)}" data-poster-title="${escapeHtml(item.workTitle)}" loading="lazy" decoding="async" onerror="this.remove()" />`
+  const personPhotoPath = isPersonCard && primaryPerson ? personPhotosMap.get(primaryPerson) || "" : "";
+  const moviePosterPath = item.workTitle ? filmPostersMap.get(item.workTitle) || "" : "";
+  const thumbPath = personPhotoPath || moviePosterPath;
+  const thumbIsPerson = Boolean(personPhotoPath);
+  const thumbSize = thumbIsPerson ? "w185" : "w92";
+  const thumbTitle = thumbIsPerson ? primaryPerson : item.workTitle;
+  const posterHtml = thumbPath
+    ? `<img class="card-poster${isNested ? " nested" : ""}${thumbIsPerson ? " person" : ""}" src="https://image.tmdb.org/t/p/${thumbSize}${escapeHtml(thumbPath)}" alt="${escapeHtml(thumbTitle)} ${thumbIsPerson ? "photo" : "poster"}" data-action="poster" data-poster-path="${escapeHtml(thumbPath)}" data-poster-title="${escapeHtml(thumbTitle)}" loading="lazy" decoding="async" onerror="this.remove()" />`
     : "";
 
   card.innerHTML = `
@@ -1149,6 +1222,20 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
       e.stopPropagation();
       if (chip.dataset.action === "poster") {
         openPosterLightbox(chip, chip.dataset.posterPath || "", chip.dataset.posterTitle || "");
+        return;
+      }
+      if (chip.dataset.action === "full-person") {
+        pushNavHistory();
+        const pName = chip.dataset.target || "";
+        applySearch(pName, { switchToAll: true, personName: pName, searchMode: "person" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      if (chip.dataset.action === "full-movie") {
+        pushNavHistory();
+        const mTitle = chip.dataset.target || "";
+        applySearch(mTitle, { switchToAll: true, searchMode: "movie" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
       if (chip.dataset.action === "person") {
@@ -1950,6 +2037,15 @@ function closePosterLightbox() {
     img.style.transform = "";
     activePosterRect = null;
   }, 260);
+}
+
+if (els.bannerThumb) {
+  els.bannerThumb.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const p = els.bannerThumb.dataset.posterPath || "";
+    const t = els.bannerThumb.dataset.posterTitle || "";
+    if (p) openPosterLightbox(els.bannerThumb, p, t);
+  });
 }
 
 if (els.posterLightbox) {
