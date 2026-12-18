@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261218a";
+import { createTriviaController } from "./trivia.js?v=20261218b";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -50,6 +50,7 @@ const DEMO_CEREMONIES = [
 const resultsCache = new Map();
 const navHistory = [];
 let filmCreditsMap = new Map();
+let filmPostersMap = new Map();
 let searchIndexPeople = [];
 let searchIndexMovies = [];
 let searchIndexFranchises = [];
@@ -617,9 +618,15 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261218a");
+    const res = await fetch("./oscars-data.json?v=20261218b");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
+    filmPostersMap = new Map();
+    if (payload.filmPosters && typeof payload.filmPosters === "object") {
+      for (const [film, pp] of Object.entries(payload.filmPosters)) {
+        if (pp) filmPostersMap.set(film, String(pp));
+      }
+    }
     filmCreditsMap = new Map();
     if (payload.filmCredits && typeof payload.filmCredits === "object") {
       for (const [film, entries] of Object.entries(payload.filmCredits)) {
@@ -1081,6 +1088,10 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   }
 
   const badgeHtml = `<span class="badge${item.winner ? " winner" : ""}">${item.winner ? "Winner" : "Nominee"}</span>`;
+  const posterPath = item.workTitle ? filmPostersMap.get(item.workTitle) || "" : "";
+  const posterHtml = posterPath
+    ? `<img class="card-poster${isNested ? " nested" : ""}" src="https://image.tmdb.org/t/p/w92${escapeHtml(posterPath)}" alt="${escapeHtml(item.workTitle)} poster" loading="lazy" decoding="async" onerror="this.remove()" />`
+    : "";
 
   card.innerHTML = `
     ${
@@ -1099,9 +1110,12 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
           </div>`
     }
     <div class="card-top">
-      <div>
-        <h3 class="card-title">${escapeHtml(cardTitle)}</h3>
-        ${cardSub ? `<p class="card-sub">${escapeHtml(cardSub)}</p>` : ""}
+      <div class="card-top-main">
+        ${posterHtml}
+        <div>
+          <h3 class="card-title">${escapeHtml(cardTitle)}</h3>
+          ${cardSub ? `<p class="card-sub">${escapeHtml(cardSub)}</p>` : ""}
+        </div>
       </div>
       ${isNested ? badgeHtml : ""}
     </div>
