@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261215j" />
+  <link rel="stylesheet" href="./styles.css?v=20261218a" />
 </head>
 <body>
   <div class="app-shell">
@@ -52,69 +52,81 @@
       </header>
 
       <section id="explorer-controls" class="controls" aria-label="Filters">
-      <!-- Always-accessible Quick Bar above cards -->
-      <div class="quick-bar">
-        <div class="quick-bar-left">
-          <button id="back-btn" class="back-btn" type="button" hidden>← Back</button>
-          <span class="hint" id="result-count"></span>
+        <!-- Fixed Selections Banner under logo -->
+        <div class="selection-banner">
+          <div id="filters-summary" class="selection-summary"></div>
+          <button
+            id="filters-toggle"
+            class="change-selections-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="filters-panel"
+          >
+            CHANGE SELECTIONS
+          </button>
         </div>
-      </div>
 
-      <!-- Search Banner & Movie/Franchise Switcher -->
-      <h2 id="person-banner" class="person-banner" hidden></h2>
-      <button id="search-switch-btn" class="search-switch-btn" type="button" hidden></button>
-    </section>
+        <!-- Always-accessible Quick Bar above cards -->
+        <div class="quick-bar">
+          <div class="quick-bar-left">
+            <button id="back-btn" class="back-btn" type="button" hidden>← Back</button>
+            <span class="hint" id="result-count"></span>
+          </div>
+        </div>
+
+        <!-- Search Banner & Movie/Franchise Switcher -->
+        <h2 id="person-banner" class="person-banner" hidden></h2>
+        <button id="search-switch-btn" class="search-switch-btn" type="button" hidden></button>
+      </section>
     </div>
 
     <main id="stage" class="stage" aria-live="polite"></main>
     <main id="trivia-view" class="trivia-view" aria-live="polite" hidden></main>
   </div>
 
-  <!-- Bottom-Docked Wheel Selections Panel -->
+  <!-- Right Slide-Out Selections Drawer -->
   <div id="dock-backdrop" class="dock-backdrop" hidden></div>
-  <section id="filters-panel" class="bottom-dock" aria-label="Selections">
-    <button id="filters-toggle" class="dock-expand-btn" type="button" aria-expanded="false">
-      ▲ Expand
-    </button>
-
-    <div class="dock-header">
-      <span class="filters-summary" id="filters-summary"></span>
-      <div class="filters-toggle-actions">
+  <aside id="filters-panel" class="filters-drawer-right" aria-label="Selections" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-header-left">
         <label class="winners-check">
           <input id="winners-toggle" type="checkbox" />
           <span>Winners Only</span>
         </label>
+      </div>
+      <div class="filters-toggle-actions">
         <button type="button" class="search-clear-btn clear-selections-btn" data-clear-selections>
           Clear Selections
         </button>
+        <button id="drawer-close-btn" class="drawer-close-btn" type="button">Done</button>
       </div>
     </div>
 
-    <div class="wheels-grid">
-      <div class="wheel-col">
-        <div class="wheel-col-label">
-          <span>Decades</span>
+    <div class="drawer-body">
+      <div class="drawer-columns">
+        <div class="wheel-col">
+          <div class="wheel-col-label">
+            <span>Decades</span>
+          </div>
+          <div id="decade-rail" class="drawer-list" role="tablist" aria-label="Decades"></div>
         </div>
-        <div id="decade-rail" class="wheel-track" role="tablist" aria-label="Decades"></div>
+
+        <div id="ceremony-section" class="wheel-col">
+          <div class="wheel-col-label">
+            <span>Ceremony</span>
+          </div>
+          <div id="ceremony-rail" class="drawer-list" role="tablist" aria-label="Ceremonies"></div>
+        </div>
+
+        <div class="wheel-col wheel-col-wide">
+          <div class="wheel-col-label">
+            <span>Category</span>
+          </div>
+          <div id="category-rail" class="drawer-list" role="tablist" aria-label="Categories"></div>
+        </div>
       </div>
 
-      <div id="ceremony-section" class="wheel-col">
-        <div class="wheel-col-label">
-          <span>Ceremony</span>
-        </div>
-        <div id="ceremony-rail" class="wheel-track" role="tablist" aria-label="Ceremonies"></div>
-      </div>
-
-      <div class="wheel-col wheel-col-wide">
-        <div class="wheel-col-label">
-          <span>Category</span>
-        </div>
-        <div id="category-rail" class="wheel-track" role="tablist" aria-label="Categories"></div>
-      </div>
-    </div>
-
-    <div class="dock-extra">
-      <div class="dock-extra-inner">
+      <div class="drawer-extras">
         <div class="range-block">
           <div class="rail-header">
             <span class="rail-title">Years</span>
@@ -151,7 +163,7 @@
         </div>
       </div>
     </div>
-  </section>
+  </aside>
 
   <!-- About Dialog -->
   <dialog id="about-dialog" class="sheet">
@@ -167,7 +179,7 @@
         </p>
         <h3>Features</h3>
         <ul>
-          <li><strong>3-Wheel Bottom Picker:</strong> Browse Decades, Ceremonies, and Categories, expand upward for the dual Years slider and Search, or filter with <em>Winners Only</em>.</li>
+          <li><strong>Slide-Out Selections Drawer:</strong> Browse Decades, Ceremonies, and Categories side-by-side, with the dual Years slider, Search, and <em>Winners Only</em> inside.</li>
           <li><strong>Smart Search:</strong> 3+ letter autocomplete for <em>People</em>, <em>Movies</em>, and <em>Franchises</em>, with Movie/Franchise switching and <em>Credited Films</em> on person searches.</li>
           <li><strong>Interactive Cards:</strong> Tap any card for <code>Winner: # • Nominated: #</code> tallies, category jumps, and creative-lead person chips, with <code>← Back</code> history.</li>
           <li><strong>Oscar Trivia:</strong> 6 question modes, era &amp; category filters, Sudden Death, and local high-score tracking.</li>
@@ -183,6 +195,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./app.js?v=20261215j"></script>
+  <script type="module" src="./app.js?v=20261218a"></script>
 </body>
 </html>
