@@ -23,16 +23,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261218b" />
+  <link rel="stylesheet" href="./styles.css?v=20261218c" />
 </head>
 <body>
   <div class="app-shell">
     <div class="sticky-top">
       <header class="top-bar">
-        <button id="brand-reset-btn" class="brand" type="button" aria-label="Reset to latest Oscars">
-          <span class="trophy-dot" aria-hidden="true">★</span>
-          <h1>Oscar Explorer</h1>
-        </button>
         <div class="header-menu-wrap">
           <button
             id="header-menu-btn"
@@ -49,21 +45,16 @@
             <button id="menu-about-btn" class="header-menu-item" type="button">ℹ About</button>
           </div>
         </div>
+        <button id="brand-reset-btn" class="brand" type="button" aria-label="Reset to latest Oscars">
+          <span class="trophy-dot" aria-hidden="true">★</span>
+          <h1>Oscar Explorer</h1>
+        </button>
       </header>
 
       <section id="explorer-controls" class="controls" aria-label="Filters">
         <!-- Fixed Selections Banner under logo -->
         <div class="selection-banner">
           <div id="filters-summary" class="selection-summary"></div>
-          <button
-            id="filters-toggle"
-            class="change-selections-btn"
-            type="button"
-            aria-expanded="false"
-            aria-controls="filters-panel"
-          >
-            CHANGE SELECTIONS
-          </button>
         </div>
 
         <!-- Always-accessible Quick Bar above cards -->
@@ -72,6 +63,10 @@
             <button id="back-btn" class="back-btn" type="button" hidden>← Back</button>
             <span class="hint" id="result-count"></span>
           </div>
+          <label class="winners-check trivia-nav-btn">
+            <input id="winners-toggle" type="checkbox" />
+            <span>Winners Only</span>
+          </label>
         </div>
 
         <!-- Search Banner & Movie/Franchise Switcher -->
@@ -84,15 +79,23 @@
     <main id="trivia-view" class="trivia-view" aria-live="polite" hidden></main>
   </div>
 
+  <!-- Right-edge Drawer Tab -->
+  <button
+    id="filters-toggle"
+    class="drawer-edge-tab"
+    type="button"
+    aria-expanded="false"
+    aria-controls="filters-panel"
+  >
+    Change Time or Category
+  </button>
+
   <!-- Right Slide-Out Selections Drawer -->
   <div id="dock-backdrop" class="dock-backdrop" hidden></div>
   <aside id="filters-panel" class="filters-drawer-right" aria-label="Selections" aria-hidden="true">
     <div class="drawer-header">
       <div class="drawer-header-left">
-        <label class="winners-check">
-          <input id="winners-toggle" type="checkbox" />
-          <span>Winners Only</span>
-        </label>
+        <span class="drawer-title">Selections</span>
       </div>
       <div class="filters-toggle-actions">
         <button type="button" class="search-clear-btn clear-selections-btn" data-clear-selections>
@@ -195,6 +198,12 @@
     </div>
   </dialog>
 
-  <script type="module" src="./app.js?v=20261218b"></script>
+  <!-- Poster Lightbox -->
+  <div id="poster-lightbox" class="poster-lightbox" role="dialog" aria-modal="true" aria-label="Movie poster" hidden>
+    <img id="poster-lightbox-img" class="poster-lightbox-img" alt="" />
+    <div id="poster-lightbox-caption" class="poster-lightbox-caption"></div>
+  </div>
+
+  <script type="module" src="./app.js?v=20261218c"></script>
 </body>
 </html>

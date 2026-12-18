@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261218b";
+import { createTriviaController } from "./trivia.js?v=20261218c";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -116,6 +116,9 @@ const els = {
   categoryRail: document.getElementById("category-rail"),
   resultCount: document.getElementById("result-count"),
   stage: document.getElementById("stage"),
+  posterLightbox: document.getElementById("poster-lightbox"),
+  posterLightboxImg: document.getElementById("poster-lightbox-img"),
+  posterLightboxCaption: document.getElementById("poster-lightbox-caption"),
 };
 
 function getDecade(year) {
@@ -1090,7 +1093,7 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   const badgeHtml = `<span class="badge${item.winner ? " winner" : ""}">${item.winner ? "Winner" : "Nominee"}</span>`;
   const posterPath = item.workTitle ? filmPostersMap.get(item.workTitle) || "" : "";
   const posterHtml = posterPath
-    ? `<img class="card-poster${isNested ? " nested" : ""}" src="https://image.tmdb.org/t/p/w92${escapeHtml(posterPath)}" alt="${escapeHtml(item.workTitle)} poster" loading="lazy" decoding="async" onerror="this.remove()" />`
+    ? `<img class="card-poster${isNested ? " nested" : ""}" src="https://image.tmdb.org/t/p/w92${escapeHtml(posterPath)}" alt="${escapeHtml(item.workTitle)} poster" data-action="poster" data-poster-path="${escapeHtml(posterPath)}" data-poster-title="${escapeHtml(item.workTitle)}" loading="lazy" decoding="async" onerror="this.remove()" />`
     : "";
 
   card.innerHTML = `
@@ -1144,6 +1147,10 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
     const chip = e.target.closest("[data-action]");
     if (chip) {
       e.stopPropagation();
+      if (chip.dataset.action === "poster") {
+        openPosterLightbox(chip, chip.dataset.posterPath || "", chip.dataset.posterTitle || "");
+        return;
+      }
       if (chip.dataset.action === "person") {
         pushNavHistory();
         const pName = chip.dataset.person || "";
@@ -1448,6 +1455,7 @@ function setFiltersCollapsed(collapsed) {
   els.filtersPanel.setAttribute("aria-hidden", String(collapsed));
   els.dockBackdrop.hidden = collapsed;
   els.filtersToggle.setAttribute("aria-expanded", String(isOpen));
+  els.filtersToggle.classList.toggle("is-open", isOpen);
   renderFiltersSummary();
 }
 
@@ -1816,6 +1824,7 @@ function setTriviaMode(enabled) {
   els.explorerControls.hidden = enabled;
   els.stage.hidden = enabled;
   els.filtersPanel.hidden = enabled;
+  els.filtersToggle.hidden = enabled;
   if (enabled) els.dockBackdrop.hidden = true;
   els.triviaView.hidden = !enabled;
   els.menuTriviaBtn.textContent = enabled ? "← Back to Explorer" : "★ Oscar Trivia";
@@ -1883,6 +1892,75 @@ function resetToDefault() {
 
 els.brandResetBtn.addEventListener("click", resetToDefault);
 els.backBtn.addEventListener("click", goBack);
+
+let activePosterRect = null;
+
+function openPosterLightbox(thumbEl, posterPath, title) {
+  if (!posterPath || !els.posterLightbox || !els.posterLightboxImg) return;
+  const lb = els.posterLightbox;
+  const img = els.posterLightboxImg;
+  const caption = els.posterLightboxCaption;
+
+  activePosterRect = thumbEl.getBoundingClientRect();
+  img.src = `https://image.tmdb.org/t/p/w500${posterPath}`;
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = `https://image.tmdb.org/t/p/w92${posterPath}`;
+  };
+  img.alt = title ? `${title} poster` : "Movie poster";
+  caption.textContent = title || "";
+
+  lb.hidden = false;
+  lb.classList.remove("open");
+
+  const finalRect = img.getBoundingClientRect();
+  const dx = activePosterRect.left + activePosterRect.width / 2 - (finalRect.left + finalRect.width / 2);
+  const dy = activePosterRect.top + activePosterRect.height / 2 - (finalRect.top + finalRect.height / 2);
+  const scale = finalRect.width > 0 ? Math.max(0.15, activePosterRect.width / finalRect.width) : 0.25;
+
+  img.style.transition = "none";
+  img.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+
+  // Force reflow so the start transform commits before animating to center
+  void img.offsetWidth;
+
+  img.style.transition = "";
+  lb.classList.add("open");
+  img.style.transform = "translate(0, 0) scale(1)";
+}
+
+function closePosterLightbox() {
+  const lb = els.posterLightbox;
+  const img = els.posterLightboxImg;
+  if (!lb || lb.hidden) return;
+
+  lb.classList.remove("open");
+  if (activePosterRect) {
+    const finalRect = img.getBoundingClientRect();
+    const dx = activePosterRect.left + activePosterRect.width / 2 - (finalRect.left + finalRect.width / 2);
+    const dy = activePosterRect.top + activePosterRect.height / 2 - (finalRect.top + finalRect.height / 2);
+    const scale = finalRect.width > 0 ? Math.max(0.15, activePosterRect.width / finalRect.width) : 0.25;
+    img.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+  } else {
+    img.style.transform = "scale(0.85)";
+  }
+
+  window.setTimeout(() => {
+    lb.hidden = true;
+    img.style.transform = "";
+    activePosterRect = null;
+  }, 260);
+}
+
+if (els.posterLightbox) {
+  els.posterLightbox.addEventListener("click", closePosterLightbox);
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && els.posterLightbox && !els.posterLightbox.hidden) {
+    closePosterLightbox();
+  }
+});
 
 els.winnersToggle.addEventListener("change", () => {
   setWinnersOnly(els.winnersToggle.checked);
