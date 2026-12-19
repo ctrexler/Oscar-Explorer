@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219k";
+import { createTriviaController } from "./trivia.js?v=20261219l";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -2430,7 +2430,7 @@ function applyActiveDatasetCeremonies() {
 async function ensureGameAwardsLoaded() {
   if (gameAwardsDataset) return;
   els.stage.innerHTML = `<div class="status-box">Loading Game Awards archive…</div>`;
-  const res = await fetch("./game-awards-data.json?v=20261219f");
+  const res = await fetch("./game-awards-data.json?v=20261219l");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const payload = await res.json();
   const postersMap = new Map();
@@ -2550,7 +2550,7 @@ syncStickyOffsets();
 
 updateBrandSwitchUI();
 
-fetch("./category-descriptions.json?v=20261219k")
+fetch("./category-descriptions.json?v=20261219l")
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     if (d && typeof d === "object") {
