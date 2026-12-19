@@ -1207,7 +1207,7 @@ body {
   flex: 1;
 }
 
-.nominee-card.winner .card-top-main {
+.nominee-card.winner:not(.nested-nominee-card) > .card-top > .card-top-main {
   align-items: center;
   gap: 13px;
 }
@@ -1228,7 +1228,7 @@ body {
   transform: scale(0.94);
 }
 
-.nominee-card.winner .card-poster {
+.nominee-card.winner:not(.nested-nominee-card) > .card-top > .card-top-main > .card-poster {
   width: 56px;
   height: 84px;
   border-radius: 9px;
@@ -1238,15 +1238,6 @@ body {
 .nominee-card.nested-nominee-card .card-top-main {
   align-items: center;
   gap: 8px;
-}
-
-.card-poster.nested,
-.nominee-card.nested-nominee-card .card-poster,
-.card-poster-placeholder.nested,
-.nominee-card.nested-nominee-card .card-poster-placeholder {
-  width: 20px;
-  height: 30px;
-  border-radius: 4px;
 }
 
 .card-poster-placeholder {
@@ -1263,10 +1254,57 @@ body {
   border-color: rgba(27, 25, 21, 0.08);
 }
 
-.nominee-card.winner .card-poster-placeholder {
+.nominee-card.winner:not(.nested-nominee-card) > .card-top > .card-top-main > .card-poster-placeholder {
   width: 56px;
   height: 84px;
   border-radius: 9px;
+}
+
+.card-poster.nested,
+.nominee-card.nested-nominee-card > .card-top > .card-top-main > .card-poster,
+.card-poster-placeholder.nested,
+.nominee-card.nested-nominee-card > .card-top > .card-top-main > .card-poster-placeholder {
+  width: 20px;
+  height: 30px;
+  border-radius: 4px;
+}
+
+/* Game Awards: slightly larger nested nominee images */
+:root[data-show="gameawards"] .nominee-card.nested-nominee-card > .card-top > .card-top-main > .card-poster.nested,
+:root[data-show="gameawards"] .nominee-card.nested-nominee-card > .card-top > .card-top-main > .card-poster-placeholder.nested {
+  width: 28px;
+  height: 40px;
+  border-radius: 5px;
+}
+
+/* Landscape aspect ratio for developer / publisher / esports team logos */
+.card-poster.logo,
+.card-poster-placeholder.logo {
+  width: 74px;
+  height: 44px;
+  border-radius: 8px;
+}
+
+.nominee-card.winner:not(.nested-nominee-card) > .card-top > .card-top-main > .card-poster.logo,
+.nominee-card.winner:not(.nested-nominee-card) > .card-top > .card-top-main > .card-poster-placeholder.logo {
+  width: 84px;
+  height: 50px;
+  border-radius: 9px;
+}
+
+.nominee-card.nested-nominee-card > .card-top > .card-top-main > .card-poster.logo,
+.nominee-card.nested-nominee-card > .card-top > .card-top-main > .card-poster-placeholder.logo,
+:root[data-show="gameawards"] .nominee-card.nested-nominee-card > .card-top > .card-top-main > .card-poster.logo,
+:root[data-show="gameawards"] .nominee-card.nested-nominee-card > .card-top > .card-top-main > .card-poster-placeholder.logo {
+  width: 44px;
+  height: 28px;
+  border-radius: 5px;
+}
+
+.banner-thumb.logo {
+  width: 82px;
+  height: 50px;
+  border-radius: 10px;
 }
 
 .card-title {
@@ -1483,7 +1521,7 @@ body {
   object-fit: contain;
   object-position: center;
   background: #ffffff;
-  padding: 3px;
+  padding: 4px 6px;
 }
 
 .person-chip-avatar.logo {
