@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219f";
+import { createTriviaController } from "./trivia.js?v=20261219g";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -53,6 +53,7 @@ let filmCreditsMap = new Map();
 let filmPostersMap = new Map();
 let personPhotosMap = new Map();
 let companyLogosSet = new Set();
+let categoryDescriptions = { oscars: {}, gameawards: {} };
 let oscarsDataset = null;
 let gameAwardsDataset = null;
 let searchIndexPeople = [];
@@ -1407,6 +1408,49 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   return card;
 }
 
+function getCategoryDescription(categoryName) {
+  const bucket = isGameMode() ? categoryDescriptions.gameawards : categoryDescriptions.oscars;
+  return (bucket && bucket[categoryName]) || "";
+}
+
+function createCategoryHeadingEl(categoryName) {
+  const wrap = document.createElement("div");
+  const heading = document.createElement("h2");
+  heading.className = "category-heading";
+  const label = document.createElement("span");
+  label.textContent = categoryName;
+  heading.appendChild(label);
+
+  const desc = getCategoryDescription(categoryName);
+  if (desc) {
+    const infoBtn = document.createElement("button");
+    infoBtn.type = "button";
+    infoBtn.className = "cat-info-btn";
+    infoBtn.setAttribute("aria-label", `About ${categoryName}`);
+    infoBtn.setAttribute("aria-expanded", "false");
+    infoBtn.textContent = "i";
+
+    const descBox = document.createElement("div");
+    descBox.className = "cat-desc-box";
+    descBox.hidden = true;
+    descBox.textContent = desc;
+
+    infoBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = descBox.hidden;
+      descBox.hidden = !willOpen;
+      infoBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+
+    heading.appendChild(infoBtn);
+    wrap.appendChild(heading);
+    wrap.appendChild(descBox);
+  } else {
+    wrap.appendChild(heading);
+  }
+  return wrap;
+}
+
   const nestNomineesInWinners = !query && !state.winnersOnly;
   let cardIndex = 0;
 
@@ -1417,14 +1461,18 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
     els.stage.appendChild(personalBanner);
   }
 
+  if (state.selectedCategory !== ALL_CATEGORIES && state.selectedCategory && !query) {
+    const singleDesc = getCategoryDescription(state.selectedCategory);
+    if (singleDesc) {
+      els.stage.appendChild(createCategoryHeadingEl(state.selectedCategory));
+    }
+  }
+
   for (const group of groups) {
     if (cardIndex >= state.renderLimit) break;
 
     if (state.selectedCategory === ALL_CATEGORIES) {
-      const heading = document.createElement("h2");
-      heading.className = "category-heading";
-      heading.textContent = group.category;
-      els.stage.appendChild(heading);
+      els.stage.appendChild(createCategoryHeadingEl(group.category));
     }
 
     if (nestNomineesInWinners) {
@@ -2404,5 +2452,18 @@ if (els.brandSwitchBtn && els.brandSwitchDropdown) {
 }
 
 updateBrandSwitchUI();
+
+fetch("./category-descriptions.json?v=20261219g")
+  .then((r) => (r.ok ? r.json() : null))
+  .then((d) => {
+    if (d && typeof d === "object") {
+      categoryDescriptions = {
+        oscars: d.oscars || {},
+        gameawards: d.gameawards || {},
+      };
+      renderStage();
+    }
+  })
+  .catch(() => {});
 
 loadAllCeremonies();

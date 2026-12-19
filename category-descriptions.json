@@ -1,0 +1,36 @@
+{
+    "oscars":  {
+                   "Actor in a Leading Role":  "The Academy Award for Best Actor is an award presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS).",
+                   "Actor in a Supporting Role":  "The Academy Award for Best Supporting Actor is an award presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS).",
+                   "Actress in a Leading Role":  "The Academy Award for Best Actress is an award presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS).",
+                   "Actress in a Supporting Role":  "The Academy Award for Best Supporting Actress is an award presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS).",
+                   "Animated Feature Film":  "The Academy Award for Best Animated Feature is an Academy Award presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS) for the best animated feature film.",
+                   "Animated Short Film":  "The Academy Award for Best Animated Short Film is an award given by the Academy of Motion Picture Arts and Sciences (AMPAS) as part of the annual Academy Awards, or Oscars, since the 5th Academy Awards, covering the year 1931–32, to the present.",
+                   "Best Picture":  "The Academy Award for Best Picture is one of the Academy Awards presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS) since the awards debuted on May 16, 1929.",
+                   "Casting":  "The Academy Award for Achievement in Casting, also known as Academy Award for Best Casting, is a film award presented by the Academy of Motion Picture Arts and Sciences as part of the Academy Awards.",
+                   "Cinematography":  "The Academy Award for Best Cinematography is an Academy Award awarded each year to a cinematographer for work on one particular motion picture.",
+                   "Costume Design":  "The Academy Award for Best Costume Design is one of the Academy Awards presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS) for achievement in film costume design.",
+                   "Directing":  "The Academy Award for Best Director is an award presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS).",
+                   "Documentary Feature Film":  "The Academy Award for Best Documentary Feature Film is an award for documentary films. In 1941, the first awards for feature-length documentaries were bestowed as Special Awards to Kukan and Target for Tonight.",
+                   "Documentary Short Film":  "The Academy Award for Best Documentary Short Film is an award given annually by the Academy of Motion Picture Arts and Sciences (AMPAS) at the Academy Awards ceremony honoring the best documentary short film.",
+                   "Film Editing":  "The Academy Award for Best Film Editing is one of the annual awards of the Academy of Motion Picture Arts and Sciences (AMPAS).",
+                   "International Feature Film":  "The Academy Award for Best International Feature Film is one of the Academy Awards handed out annually by the U.S.-based Academy of Motion Picture Arts and Sciences (AMPAS).",
+                   "Live Action Short Film":  "The Academy Award for Best Live Action Short Film is an award presented at the annual Academy Awards ceremony.",
+                   "Makeup and Hairstyling":  "The Academy Award for Best Makeup and Hairstyling is the Academy Award given to the best achievement in makeup and hairstyling for film.",
+                   "Music (Original Score)":  "The Academy Award for Best Original Score is an award presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS) to the best substantial body of music in the form of dramatic underscoring written specifically for the film by the submitting composer.",
+                   "Music (Original Song)":  "The Academy Award for Best Original Song is one of the awards given annually to people working in the motion picture industry by the Academy of Motion Picture Arts and Sciences (AMPAS).",
+                   "Production Design":  "The Academy Award for Best Production Design recognizes achievement for art direction in film. The category\u0027s original name was Best Art Direction, but was changed to its current name in 2012 for the 85th Academy Awards.",
+                   "Sound":  "The Academy Award for Best Sound is an Academy Award that recognizes the finest sound mixing, recording, sound design, and sound editing.",
+                   "Visual Effects":  "The Academy Award for Best Visual Effects is presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS) for the best achievement in visual effects.",
+                   "Writing (Adapted Screenplay)":  "The Academy Award for Best Adapted Screenplay is the Academy Award for the best screenplay adapted from previously established material.",
+                   "Writing (Original Screenplay)":  "The Academy Award for Best Original Screenplay is the Academy Award for the best screenplay not based upon previously published material; writers with \"written by\", \"screenplay\" or \"story\" credits are all collectively recognized as recipients for each nomination."
+               },
+    "gameawards":  {
+                       "Best Adaptation":  "The Game Awards is an annual awards ceremony honoring achievements in the video game industry. Established in 2014, the shows are produced and hosted by game journalist Geoff Keighley.",
+                       "Best Game Direction":  "The Game Awards is an annual awards ceremony honoring achievements in the video game industry. Established in 2014, the shows are produced and hosted by game journalist Geoff Keighley.",
+                       "Best Independent Game":  "The Game Awards is an annual awards ceremony honoring achievements in the video game industry. Established in 2014, the shows are produced and hosted by game journalist Geoff Keighley.",
+                       "Best Performance":  "The Game Award for Best Performance is an award presented annually by The Game Awards. It is given to a performer judged to have delivered the best \"voice-over acting, motion and/or performance capture\" in a video game.",
+                       "Best Role Playing Game":  "The Game Awards is an annual awards ceremony honoring achievements in the video game industry. Established in 2014, the shows are produced and hosted by game journalist Geoff Keighley.",
+                       "Game of the Year":  "The Game Award for Game of the Year is an award presented annually by the Game Awards. It is given to a video game judged to deliver the best experience across creative and technical fields."
+                   }
+}

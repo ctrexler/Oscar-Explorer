@@ -1113,6 +1113,55 @@ body {
   letter-spacing: 0.08em;
   color: var(--gold);
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cat-info-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-style: italic;
+  font-family: Georgia, serif;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  flex-shrink: 0;
+  transition: transform 0.14s var(--ease-out), background 0.16s ease;
+}
+
+.cat-info-btn:active {
+  transform: scale(0.9);
+}
+
+.cat-info-btn[aria-expanded="true"] {
+  background: var(--gold);
+  color: #0b0b10;
+}
+
+.cat-desc-box {
+  margin: 4px 0 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  animation: cardEnter 0.2s var(--ease-out) both;
+}
+
+.cat-desc-box[hidden] {
+  display: none;
 }
 
 .nominee-card {
