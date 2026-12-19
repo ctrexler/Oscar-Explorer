@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219n";
+import { createTriviaController } from "./trivia.js?v=20261219o";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -518,6 +518,7 @@ async function selectCeremony(ceremonyId) {
 
   if (ceremony.results || resultsCache.has(ceremonyId)) {
     state.currentResults = await getCeremonyResults(ceremony);
+    state.loadingResults = false;
     ensureValidCategory();
     render();
     return;
@@ -993,8 +994,8 @@ function renderCategoryRail() {
 
 function renderStage() {
   if (state.loadingResults) {
-    els.resultCount.textContent = "Loading…";
-    els.stage.innerHTML = `<div class="status-box">Fetching ceremony results…</div>`;
+    els.resultCount.textContent = "";
+    renderLoadingSkeletons(5);
     return;
   }
 
@@ -2458,7 +2459,7 @@ function applyActiveDatasetCeremonies() {
 async function ensureGameAwardsLoaded() {
   if (gameAwardsDataset) return;
   renderLoadingSkeletons(5);
-  const res = await fetch("./game-awards-data.json?v=20261219n");
+  const res = await fetch("./game-awards-data.json?v=20261219o");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const payload = await res.json();
   const postersMap = new Map();
@@ -2578,7 +2579,7 @@ syncStickyOffsets();
 
 updateBrandSwitchUI();
 
-fetch("./category-descriptions.json?v=20261219n")
+fetch("./category-descriptions.json?v=20261219o")
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     if (d && typeof d === "object") {
