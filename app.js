@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219d";
+import { createTriviaController } from "./trivia.js?v=20261219e";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -197,6 +197,9 @@ function isGameMode() {
 function getMediaUrl(pathOrId, size = "w92", isLogo = false) {
   if (!pathOrId) return "";
   const s = String(pathOrId);
+  if (s.startsWith("http://") || s.startsWith("https://")) {
+    return s;
+  }
   if (s.startsWith("/")) {
     return `https://image.tmdb.org/t/p/${size}${s}`;
   }
@@ -1280,9 +1283,10 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   const thumbSize = thumbIsPerson ? "w185" : "w92";
   const thumbTitle = thumbIsPerson ? primaryPerson : item.workTitle;
   const thumbIsLogo = thumbIsPerson && companyLogosSet.has(primaryPerson);
+  const phCls = `card-poster-placeholder${isNested ? " nested" : ""}${thumbIsPerson ? " person" : ""}`;
   const posterHtml = thumbPath
-    ? `<img class="card-poster${isNested ? " nested" : ""}${thumbIsPerson ? " person" : ""}${thumbIsLogo ? " logo" : ""}" src="${escapeHtml(getMediaUrl(thumbPath, thumbSize, thumbIsLogo))}" alt="${escapeHtml(thumbTitle)} ${thumbIsLogo ? "logo" : thumbIsPerson ? "photo" : "poster"}" data-action="poster" data-poster-path="${escapeHtml(thumbPath)}" data-poster-title="${escapeHtml(thumbTitle)}" data-poster-logo="${thumbIsLogo ? "1" : "0"}" loading="lazy" decoding="async" onerror="this.remove()" />`
-    : "";
+    ? `<img class="card-poster${isNested ? " nested" : ""}${thumbIsPerson ? " person" : ""}${thumbIsLogo ? " logo" : ""}" src="${escapeHtml(getMediaUrl(thumbPath, thumbSize, thumbIsLogo))}" alt="${escapeHtml(thumbTitle)} ${thumbIsLogo ? "logo" : thumbIsPerson ? "photo" : "poster"}" data-action="poster" data-poster-path="${escapeHtml(thumbPath)}" data-poster-title="${escapeHtml(thumbTitle)}" data-poster-logo="${thumbIsLogo ? "1" : "0"}" loading="lazy" decoding="async" onerror="var s=document.createElement('span');s.className='${phCls}';s.setAttribute('aria-hidden','true');this.replaceWith(s);" />`
+    : `<span class="${phCls}" aria-hidden="true"></span>`;
 
   card.innerHTML = `
     ${
@@ -2305,7 +2309,7 @@ function applyActiveDatasetCeremonies() {
 async function ensureGameAwardsLoaded() {
   if (gameAwardsDataset) return;
   els.stage.innerHTML = `<div class="status-box">Loading Game Awards archive…</div>`;
-  const res = await fetch("./game-awards-data.json?v=20261219d");
+  const res = await fetch("./game-awards-data.json?v=20261219e");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const payload = await res.json();
   const postersMap = new Map();

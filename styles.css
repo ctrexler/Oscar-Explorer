@@ -1241,10 +1241,32 @@ body {
 }
 
 .card-poster.nested,
-.nominee-card.nested-nominee-card .card-poster {
+.nominee-card.nested-nominee-card .card-poster,
+.card-poster-placeholder.nested,
+.nominee-card.nested-nominee-card .card-poster-placeholder {
   width: 20px;
   height: 30px;
   border-radius: 4px;
+}
+
+.card-poster-placeholder {
+  display: inline-block;
+  width: 46px;
+  height: 69px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="light"] .card-poster-placeholder {
+  border-color: rgba(27, 25, 21, 0.08);
+}
+
+.nominee-card.winner .card-poster-placeholder {
+  width: 56px;
+  height: 84px;
+  border-radius: 9px;
 }
 
 .card-title {
