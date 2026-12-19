@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219i";
+import { createTriviaController } from "./trivia.js?v=20261219j";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -1415,6 +1415,7 @@ function getCategoryDescription(categoryName) {
 
 function createCategoryHeadingEl(categoryName) {
   const wrap = document.createElement("div");
+  wrap.className = "category-heading-wrap";
   const heading = document.createElement("h2");
   heading.className = "category-heading";
   const label = document.createElement("span");
@@ -1453,27 +1454,35 @@ function createCategoryHeadingEl(categoryName) {
 
   const nestNomineesInWinners = !query && !state.winnersOnly;
   let cardIndex = 0;
+  const hasOuterSections = isPersonSearch && groups.length > 0 && creditedFilms.length > 0;
+  let personalContainer = els.stage;
 
-  if (isPersonSearch && groups.length > 0 && creditedFilms.length > 0) {
+  if (hasOuterSections) {
+    const personalSection = document.createElement("section");
+    personalSection.className = "results-section has-banner";
     const personalBanner = document.createElement("div");
     personalBanner.className = "section-banner personal";
     const personalCount = groups.reduce((s, g) => s + g.entries.length, 0);
     personalBanner.innerHTML = `<span>★ Personal Nominations</span><span class="section-banner-count">${personalCount}</span>`;
-    els.stage.appendChild(personalBanner);
+    personalSection.appendChild(personalBanner);
+    els.stage.appendChild(personalSection);
+    personalContainer = personalSection;
   }
 
   if (state.selectedCategory !== ALL_CATEGORIES && state.selectedCategory && !query) {
     const singleDesc = getCategoryDescription(state.selectedCategory);
     if (singleDesc) {
-      els.stage.appendChild(createCategoryHeadingEl(state.selectedCategory));
+      personalContainer.appendChild(createCategoryHeadingEl(state.selectedCategory));
     }
   }
 
   for (const group of groups) {
     if (cardIndex >= state.renderLimit) break;
 
+    const catBlock = document.createElement("div");
+    catBlock.className = "category-block";
     if (state.selectedCategory === ALL_CATEGORIES) {
-      els.stage.appendChild(createCategoryHeadingEl(group.category));
+      catBlock.appendChild(createCategoryHeadingEl(group.category));
     }
 
     if (nestNomineesInWinners) {
@@ -1516,8 +1525,9 @@ function createCategoryHeadingEl(categoryName) {
           card.appendChild(nomSection);
         }
 
-        els.stage.appendChild(card);
+        catBlock.appendChild(card);
       }
+      personalContainer.appendChild(catBlock);
       continue;
     }
 
@@ -1528,16 +1538,19 @@ function createCategoryHeadingEl(categoryName) {
         delayIndex: cardIndex,
       });
       cardIndex += 1;
-      els.stage.appendChild(card);
+      catBlock.appendChild(card);
     }
+    personalContainer.appendChild(catBlock);
   }
 
   if (isPersonSearch && creditedFilms.length > 0 && cardIndex < state.renderLimit) {
+    const creditSection = document.createElement("section");
+    creditSection.className = "results-section has-banner";
     const creditBanner = document.createElement("div");
     creditBanner.className = "section-banner credited";
     const creditedLabel = isGameMode() ? "◆ Credited Games" : "◆ Credited Films";
     creditBanner.innerHTML = `<span>${creditedLabel}</span><span class="section-banner-count">${creditedFilms.length}</span>`;
-    els.stage.appendChild(creditBanner);
+    creditSection.appendChild(creditBanner);
 
     for (const cf of creditedFilms) {
       if (cardIndex >= state.renderLimit) break;
@@ -1547,9 +1560,12 @@ function createCategoryHeadingEl(categoryName) {
         delayIndex: cardIndex,
       });
       cardIndex += 1;
-      els.stage.appendChild(card);
+      creditSection.appendChild(card);
     }
+    els.stage.appendChild(creditSection);
   }
+
+  syncStickyOffsets();
 
   const topLevelCount = nestNomineesInWinners
     ? groups.reduce((sum, g) => sum + g.entries.filter((e) => e.winner).length, 0)
@@ -2453,9 +2469,33 @@ if (els.brandSwitchBtn && els.brandSwitchDropdown) {
   });
 }
 
+const stickyTopEl = document.querySelector(".sticky-top");
+
+function syncStickyOffsets() {
+  if (stickyTopEl) {
+    const topH = Math.ceil(stickyTopEl.getBoundingClientRect().height);
+    if (topH > 0) {
+      document.documentElement.style.setProperty("--sticky-top-h", `${topH}px`);
+    }
+  }
+  const firstBanner = els.stage.querySelector(".section-banner");
+  if (firstBanner) {
+    const bh = Math.ceil(firstBanner.getBoundingClientRect().height);
+    if (bh > 0) {
+      document.documentElement.style.setProperty("--section-banner-h", `${bh}px`);
+    }
+  }
+}
+
+if (stickyTopEl && "ResizeObserver" in window) {
+  new ResizeObserver(() => syncStickyOffsets()).observe(stickyTopEl);
+}
+window.addEventListener("resize", syncStickyOffsets);
+syncStickyOffsets();
+
 updateBrandSwitchUI();
 
-fetch("./category-descriptions.json?v=20261219i")
+fetch("./category-descriptions.json?v=20261219j")
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     if (d && typeof d === "object") {

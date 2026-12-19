@@ -1,4 +1,4 @@
-const CACHE_NAME = "oscars-explorer-v9";
+const CACHE_NAME = "oscars-explorer-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
