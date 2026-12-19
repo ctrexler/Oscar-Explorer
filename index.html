@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261219j" />
+  <link rel="stylesheet" href="./styles.css?v=20261219k" />
 </head>
 <body>
   <div class="app-shell">
@@ -192,28 +192,10 @@
     <div class="sheet-card about-card">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="about-header">
-        <h2>About Oscar Explorer</h2>
+        <h2 id="about-title">About Oscar Explorer</h2>
         <button id="about-close-btn" type="button" class="drawer-close-btn">Close</button>
       </div>
-      <div class="about-body">
-        <p>
-          A fast, mobile-first Progressive Web App for browsing <strong>98 Academy Awards ceremonies (1929–2026)</strong> and playing interactive <strong>Oscar Trivia</strong>.
-        </p>
-        <h3>Features</h3>
-        <ul>
-          <li><strong>Slide-Out Selections Drawer:</strong> Browse Decades, Ceremonies, and Categories side-by-side, with the dual Years slider, Search, and <em>Winners Only</em> inside.</li>
-          <li><strong>Smart Search:</strong> 3+ letter autocomplete for <em>People</em>, <em>Movies</em>, and <em>Franchises</em>, with Movie/Franchise switching and <em>Credited Films</em> on person searches.</li>
-          <li><strong>Interactive Cards:</strong> Tap any card for <code>Winner: # • Nominated: #</code> tallies, category jumps, and creative-lead person chips, with <code>← Back</code> history.</li>
-          <li><strong>Oscar Trivia:</strong> 6 question modes, era &amp; category filters, Sudden Death, and local high-score tracking.</li>
-          <li><strong>Installable PWA &amp; Themes:</strong> Works offline on Android Chrome with Dark and Light themes.</li>
-        </ul>
-        <h3>Credits</h3>
-        <ul>
-          <li><strong>Oscars Data:</strong> <a href="https://awarddb.com" target="_blank" rel="noopener">AwardDB</a> (<code>awarddb.com</code>)</li>
-          <li><strong>Franchises &amp; Film Credits:</strong> <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">The Movie Database (TMDB)</a></li>
-          <li><strong>Built with AI ("Vibe Coded"):</strong> Created by <strong>ctrexler</strong> with <strong>Google Antigravity</strong>.</li>
-        </ul>
-      </div>
+      <div id="about-body" class="about-body"></div>
     </div>
   </dialog>
 
@@ -223,6 +205,6 @@
     <div id="poster-lightbox-caption" class="poster-lightbox-caption"></div>
   </div>
 
-  <script type="module" src="./app.js?v=20261219j"></script>
+  <script type="module" src="./app.js?v=20261219k"></script>
 </body>
 </html>

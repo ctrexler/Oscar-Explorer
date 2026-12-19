@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219j";
+import { createTriviaController } from "./trivia.js?v=20261219k";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -99,6 +99,8 @@ const els = {
   menuThemeBtn: document.getElementById("menu-theme-btn"),
   menuAboutBtn: document.getElementById("menu-about-btn"),
   aboutDialog: document.getElementById("about-dialog"),
+  aboutTitle: document.getElementById("about-title"),
+  aboutBody: document.getElementById("about-body"),
   aboutCloseBtn: document.getElementById("about-close-btn"),
   explorerControls: document.getElementById("explorer-controls"),
   triviaView: document.getElementById("trivia-view"),
@@ -2168,8 +2170,61 @@ els.menuThemeBtn.addEventListener("click", () => {
   closeHeaderMenu();
 });
 
+function renderAboutContent() {
+  if (!els.aboutTitle || !els.aboutBody) return;
+  if (isGameMode()) {
+    els.aboutTitle.textContent = "About Game Awards Explorer";
+    els.aboutBody.innerHTML = `
+      <p>
+        Explore two decades of gaming awards—from <strong>The Game Awards (2014–2026)</strong> back through the <strong>Spike Video Game Awards / VGX (2003–2013)</strong>—all in a fast, mobile-friendly app.
+      </p>
+      <h3>Features</h3>
+      <ul>
+        <li><strong>Full history in one place:</strong> Switch between any ceremony or view them all at once, with a quick <strong>Winners Only</strong> toggle and a custom year slider.</li>
+        <li><strong>Search with autocomplete:</strong> Look up games, franchises, studios, publishers, performers, and creators.</li>
+        <li><strong>Game, studio &amp; person pages:</strong> Jump straight to any full page, where <em>Personal Nominations</em> are clearly separated from <em>Credited Games</em>.</li>
+        <li><strong>Art, logos &amp; headshots:</strong> Features game cover art, developer/publisher and esports team logos, and performer headshots you can tap to zoom.</li>
+        <li><strong>Interactive cards &amp; category guides:</strong> Expand cards to see win/nomination counts and jump across categories, use the <strong>Back</strong> button anytime, and tap the <strong>i</strong> icon next to a category for a quick explanation.</li>
+        <li><strong>Light &amp; Dark themes:</strong> Switch anytime from the menu, and install the app right to your home screen for offline use.</li>
+      </ul>
+      <h3>Credits &amp; Sources</h3>
+      <ul>
+        <li><strong>Awards results:</strong> <a href="https://en.wikipedia.org/wiki/The_Game_Awards" target="_blank" rel="noopener">Wikipedia</a></li>
+        <li><strong>Box art, studio logos, credits &amp; franchises:</strong> <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB</a></li>
+        <li><strong>Performer headshots:</strong> <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">The Movie Database (TMDB)</a></li>
+        <li><strong>Esports team logos &amp; creator photos:</strong> <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikipedia / Wikimedia Commons</a></li>
+        <li><strong>Built with AI:</strong> Vibe-coded by <strong>ctrexler</strong> using <strong>Google Antigravity</strong>.</li>
+      </ul>
+    `;
+  } else {
+    els.aboutTitle.textContent = "About Oscar Explorer";
+    els.aboutBody.innerHTML = `
+      <p>
+        Explore nearly a century of <strong>Academy Awards history (1929–2026)</strong> in a fast, mobile-friendly app—plus jump into <strong>Oscar Trivia</strong> whenever you want to test what you know.
+      </p>
+      <h3>Features</h3>
+      <ul>
+        <li><strong>98 competitive ceremonies:</strong> Browse by decade, year, category, or custom year range, with a quick <strong>Winners Only</strong> toggle right above the results.</li>
+        <li><strong>Search with autocomplete:</strong> Find movies, franchises, actors, directors, composers, and more—and switch easily between a single film and its full franchise.</li>
+        <li><strong>Person &amp; movie pages:</strong> View full histories with <em>Personal Nominations</em> clearly separated from <em>Credited Films</em>.</li>
+        <li><strong>Posters, headshots &amp; zoom:</strong> See movie posters, headshots on person cards and chips, and tap any image to zoom in over a blurred backdrop.</li>
+        <li><strong>Interactive cards &amp; category guides:</strong> Expand cards for win/nomination counts, jump to related categories with <strong>Back</strong> history, and tap the <strong>i</strong> icon next to a category to see what it honors.</li>
+        <li><strong>Oscar Trivia:</strong> Multiple game modes, era and category filters, Sudden Death, and saved streaks right from the menu.</li>
+        <li><strong>Light &amp; Dark themes:</strong> Switch anytime from the menu, and install the app to your home screen for offline use.</li>
+      </ul>
+      <h3>Credits &amp; Sources</h3>
+      <ul>
+        <li><strong>Oscars data:</strong> <a href="https://awarddb.com" target="_blank" rel="noopener">AwardDB</a></li>
+        <li><strong>Posters, headshots, credits &amp; franchises:</strong> <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">The Movie Database (TMDB)</a></li>
+        <li><strong>Built with AI:</strong> Vibe-coded by <strong>ctrexler</strong> using <strong>Google Antigravity</strong>.</li>
+      </ul>
+    `;
+  }
+}
+
 els.menuAboutBtn.addEventListener("click", () => {
   closeHeaderMenu();
+  renderAboutContent();
   els.aboutDialog.showModal();
 });
 
@@ -2495,7 +2550,7 @@ syncStickyOffsets();
 
 updateBrandSwitchUI();
 
-fetch("./category-descriptions.json?v=20261219j")
+fetch("./category-descriptions.json?v=20261219k")
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     if (d && typeof d === "object") {

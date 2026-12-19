@@ -1,26 +1,40 @@
-# Oscar Explorer
+# Oscar Explorer & Game Awards Explorer
 
-A fast, mobile-first single-page Progressive Web App (PWA) for browsing nearly a century of Academy Awards (Oscars) history (1929–2026) and playing interactive Oscar Trivia.
+A fast, mobile-friendly web app for exploring the history of **The Academy Awards (Oscars)** and **The Game Awards**—all in one place, with a quick switcher right next to the title.
 
 Live at: https://ctrexler.github.io/Oscar-Explorer/
 
-## Features
+## Oscar Explorer
 
-- **All 98 Competitive Oscars Ceremonies (1929–2026):** Pre-bundled in `oscars-data.json` for instant, offline-capable browsing with zero API key required for visitors.
-- **Bottom-Docked 3-Wheel Picker:** Scrollable **Decades**, **Ceremony**, and **Category** wheels with an **▲ Expand / ▼ Collapse** tab, **Winners Only** checkbox, **Clear Selections**, and a dual **Years** range slider (`Custom` mode when selecting arbitrary year spans).
-- **Smart Search & Autocomplete:** Type 3+ letters for instant **People**, **Movies**, and **Franchises** dropdown suggestions.
-  - **Movie vs. Franchise Switching:** Jump cleanly between a single film (e.g., *Toy Story*) and its entire Oscar-nominated franchise (*Toy Story (Franchise)*).
-  - **Person Search:** Displays **Personal Nominations** first, followed by **Credited Films** (other Oscar-nominated films they worked on, with their exact credit role underneath).
-- **Interactive Cards:**
-  - Shows clean movie titles (plus song titles for Song categories) or **Person + Movie + Character** for Acting/Directing.
-  - Expanding a card shows `Winner: # • Nominated: #` and tappable category boxes + creative-lead person chips, with **← Back** navigation history.
-  - Tapping a card's year/ceremony pill jumps directly to that ceremony and category.
-- **Oscar Trivia Mode:** Accessible from the top-right **Menu**, featuring 6 question modes (*Pick the Winner*, *Guess the Year*, *Name the Creative*, *Most Nominations*, *TMDB Credit Match*, and *Fact or Fiction*), era & category filters, Sudden Death mode, and local high-score/streak tracking.
-- **Light & Dark Themes:** Switchable from the top-right **Menu** and saved locally.
-- **Installable PWA:** Includes a Web App Manifest, 192px/512px icons, and a Service Worker (`sw.js`) for Android Chrome installation and offline support.
+- **98 ceremonies of Oscar history (1929–2026):** Browse every competitive category with winners and nominees pre-loaded so everything feels instant.
+- **Easy filtering:** Open the slide-out drawer on the right to pick a decade, ceremony, category, or custom year range, and use the **Winners Only** toggle anytime.
+- **Search with autocomplete:** Look up movies, franchises, actors, directors, composers, and more—and hop smoothly between a single movie and its full franchise.
+- **Full pages for people and movies:** Person pages separate **Personal Nominations** from **Credited Films** (other Oscar-nominated movies they worked on).
+- **Rich visual cards:** Movie posters, actor and creative headshots, circular chip avatars, and tap-to-zoom images over a blurred background.
+- **Oscar Trivia:** Test your knowledge from the menu with multiple game modes, era and category filters, Sudden Death, and saved streaks.
+- **Plain-English category guides:** Tap the **`i`** icon next to any category heading to see what the award actually honors.
 
-## Credits & Acknowledgments
+## Game Awards Explorer
 
-- **Academy Awards Data:** Sourced from [AwardDB](https://awarddb.com) (`awarddb.com/api/v1`).
-- **Franchise Collections & Film Credits:** Enriched using [The Movie Database (TMDB)](https://www.themoviedb.org/) API.
-- **Built with AI ("Vibe Coded"):** Created and iterated by **ctrexler** using **Google Antigravity** (AI coding assistant).
+- **Two decades of gaming awards (2003–2026):** Includes **The Game Awards (2014–2026)** alongside its predecessor, the **Spike Video Game Awards / VGX (2003–2013)**, neatly separated in the ceremony list.
+- **Dedicated look:** Its own midnight-blue and electric cobalt theme (plus a matching light mode) and sleek title styling.
+- **Box art, logos & headshots:** Features game cover art, developer/publisher and esports team logos, performer headshots, and esports player/creator photos—all tappable to zoom.
+- **Search games, studios, people & franchises:** Browse full pages for games, developers, publishers, and voice actors, with **Personal Nominations** clearly separated from **Credited Games**.
+- **Category guides:** Tap the **`i`** icon next to any category heading for a quick explanation of what it celebrates.
+
+## Shared Features
+
+- **Interactive cards & navigation:** Tap cards to see win/nomination counts, jump to related categories or full pages, and retrace your steps with the **Back** button.
+- **Sticky scrolling headers:** Section banners and category headings stay pinned as you scroll, bumping smoothly as the next section arrives.
+- **Light & Dark themes:** Switch anytime from the left-side **Menu**—your preference is saved automatically.
+- **Installable app:** Works as a Progressive Web App (PWA) so you can install it on your phone's home screen and use it offline.
+
+## Credits & Sources
+
+- **Oscars data:** [AwardDB](https://awarddb.com)
+- **Movie posters, headshots, credits & franchises:** [The Movie Database (TMDB)](https://www.themoviedb.org/)
+- **The Game Awards & Spike VGA/VGX results:** [Wikipedia](https://en.wikipedia.org/)
+- **Game box art, studio logos, credits & franchises:** [IGDB](https://www.igdb.com/)
+- **Game Awards performer headshots:** [TMDB](https://www.themoviedb.org/)
+- **Esports team logos & creator photos:** [Wikipedia / Wikimedia Commons](https://commons.wikimedia.org/)
+- **Built with AI:** Vibe-coded by **ctrexler** using **Google Antigravity**.
