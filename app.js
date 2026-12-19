@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219o";
+import { createTriviaController } from "./trivia.js?v=20261219p";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -116,6 +116,9 @@ const els = {
   drawerCloseBtn: document.getElementById("drawer-close-btn"),
   filtersSummary: document.getElementById("filters-summary"),
   yearRangeLabel: document.getElementById("year-range-label"),
+  yearMinReadout: document.getElementById("year-min-readout"),
+  yearMaxReadout: document.getElementById("year-max-readout"),
+  rangeBubble: document.getElementById("range-bubble"),
   yearRangeFill: document.getElementById("year-range-fill"),
   rangeSliderWrap: document.getElementById("range-slider-wrap"),
   rangeTicks: document.getElementById("range-ticks"),
@@ -786,6 +789,8 @@ function renderYearRange() {
   els.yearMinInput.value = String(state.yearMin);
   els.yearMaxInput.value = String(state.yearMax);
   els.yearRangeLabel.textContent = `${state.yearMin} – ${state.yearMax}`;
+  if (els.yearMinReadout) els.yearMinReadout.textContent = String(state.yearMin);
+  if (els.yearMaxReadout) els.yearMaxReadout.textContent = String(state.yearMax);
 
   const span = Math.max(1, state.maxBound - state.minBound);
   const leftPct = ((state.yearMin - state.minBound) / span) * 100;
@@ -876,10 +881,46 @@ function renderDecadeRail() {
 }
 
 function renderCeremonyRail() {
-  if (isGameMode()) {
-    els.ceremonySection.hidden = false;
-    els.ceremonyRail.innerHTML = "";
+  els.ceremonySection.hidden = false;
+  els.ceremonyRail.innerHTML = "";
 
+  const isRangeHighlighted =
+    state.sliderFiltering ||
+    (state.selectedCeremonyId === ALL_DECADE_ID && state.selectedDecade !== ALL_DECADES);
+
+  const createCeremonyBtn = (ceremony, inRangeBox = false) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const hasCat = ceremonyHasCategory(ceremony, state.selectedCategory);
+    const isSingleActive = !inRangeBox && !isRangeHighlighted && ceremony.id === state.selectedCeremonyId;
+    btn.className = `pill${isSingleActive ? " active" : ""}${hasCat ? " has-cat" : ""}`;
+    btn.innerHTML = `<span>${escapeHtml(ceremony.label)}</span>${hasCat ? '<span class="ceremony-has-cat-dot" aria-label="Has selected category"></span>' : ""}`;
+    btn.addEventListener("click", () => selectCeremony(ceremony.id));
+    return btn;
+  };
+
+  const appendListWithRangeBox = (ceremoniesList, targetContainer = els.ceremonyRail) => {
+    let activeBox = null;
+    for (const ceremony of ceremoniesList) {
+      const inRange =
+        isRangeHighlighted &&
+        ceremony.year >= state.yearMin &&
+        ceremony.year <= state.yearMax;
+      if (inRange) {
+        if (!activeBox) {
+          activeBox = document.createElement("div");
+          activeBox.className = "ceremony-range-box";
+          targetContainer.appendChild(activeBox);
+        }
+        activeBox.appendChild(createCeremonyBtn(ceremony, true));
+      } else {
+        activeBox = null;
+        targetContainer.appendChild(createCeremonyBtn(ceremony, false));
+      }
+    }
+  };
+
+  if (isGameMode()) {
     const allBtn = document.createElement("button");
     allBtn.type = "button";
     allBtn.className = `pill${state.selectedCeremonyId === ALL_DECADE_ID ? " active" : ""}`;
@@ -893,26 +934,15 @@ function renderCeremonyRail() {
     });
     els.ceremonyRail.appendChild(allBtn);
 
-    const inScope = state.sliderFiltering ? getCeremoniesInRange() : state.ceremonies;
-    const tgaList = inScope.filter((c) => (c.source || "tga") === "tga");
-    const spikeList = inScope.filter((c) => c.source === "spike");
-
-    const appendCeremonyBtn = (ceremony) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const hasCat = ceremonyHasCategory(ceremony, state.selectedCategory);
-      btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}${hasCat ? " has-cat" : ""}`;
-      btn.innerHTML = `<span>${escapeHtml(ceremony.label)}</span>${hasCat ? '<span class="ceremony-has-cat-dot" aria-label="Has selected category"></span>' : ""}`;
-      btn.addEventListener("click", () => selectCeremony(ceremony.id));
-      els.ceremonyRail.appendChild(btn);
-    };
+    const tgaList = state.ceremonies.filter((c) => (c.source || "tga") === "tga");
+    const spikeList = state.ceremonies.filter((c) => c.source === "spike");
 
     if (tgaList.length) {
       const hdr = document.createElement("div");
       hdr.className = "ceremony-divider";
       hdr.textContent = "The Game Awards";
       els.ceremonyRail.appendChild(hdr);
-      for (const ceremony of tgaList) appendCeremonyBtn(ceremony);
+      appendListWithRangeBox(tgaList);
     }
 
     if (spikeList.length) {
@@ -920,44 +950,35 @@ function renderCeremonyRail() {
       hdr.className = "ceremony-divider";
       hdr.textContent = "Spike VGA / VGX";
       els.ceremonyRail.appendChild(hdr);
-      for (const ceremony of spikeList) appendCeremonyBtn(ceremony);
+      appendListWithRangeBox(spikeList);
     }
-    return;
+  } else {
+    const allOptBtn = document.createElement("button");
+    allOptBtn.type = "button";
+    allOptBtn.className = `pill${state.selectedCeremonyId === ALL_DECADE_ID ? " active" : ""}`;
+    allOptBtn.textContent = state.sliderFiltering
+      ? CUSTOM_OPT
+      : state.selectedDecade === ALL_DECADES
+        ? ALL_DECADES
+        : `All ${state.selectedDecade}`;
+    allOptBtn.addEventListener("click", () => {
+      if (state.sliderFiltering) return;
+      syncYearRangeToDecade(state.selectedDecade);
+      selectCeremony(ALL_DECADE_ID);
+    });
+    els.ceremonyRail.appendChild(allOptBtn);
+
+    appendListWithRangeBox(state.ceremonies);
   }
 
-  if (state.selectedDecade === ALL_DECADES) {
-    els.ceremonySection.hidden = true;
-    els.ceremonyRail.innerHTML = "";
-    return;
-  }
-
-  els.ceremonySection.hidden = false;
-  els.ceremonyRail.innerHTML = "";
-
-  const inScope = state.sliderFiltering
-    ? getCeremoniesInRange()
-    : state.ceremonies.filter((c) => getDecade(c.year) === state.selectedDecade);
-
-  const allOptBtn = document.createElement("button");
-  allOptBtn.type = "button";
-  allOptBtn.className = `pill${state.selectedCeremonyId === ALL_DECADE_ID ? " active" : ""}`;
-  allOptBtn.textContent = state.sliderFiltering ? CUSTOM_OPT : `All ${state.selectedDecade}`;
-  allOptBtn.addEventListener("click", () => {
-    if (state.sliderFiltering) return;
-    syncYearRangeToDecade(state.selectedDecade);
-    selectCeremony(ALL_DECADE_ID);
+  requestAnimationFrame(() => {
+    const target =
+      els.ceremonyRail.querySelector(".ceremony-range-box") ||
+      els.ceremonyRail.querySelector(".pill.active");
+    if (target) {
+      target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
   });
-  els.ceremonyRail.appendChild(allOptBtn);
-
-  for (const ceremony of inScope) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    const hasCat = ceremonyHasCategory(ceremony, state.selectedCategory);
-    btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}${hasCat ? " has-cat" : ""}`;
-    btn.innerHTML = `<span>${escapeHtml(ceremony.label)}</span>${hasCat ? '<span class="ceremony-has-cat-dot" aria-label="Has selected category"></span>' : ""}`;
-    btn.addEventListener("click", () => selectCeremony(ceremony.id));
-    els.ceremonyRail.appendChild(btn);
-  }
 }
 
 function getVisibleGroups() {
@@ -2456,10 +2477,51 @@ function applyActiveDatasetCeremonies() {
   renderYearRange();
 }
 
+function showRangeBubble(source) {
+  if (!els.rangeBubble) return;
+  const val = source === "min" ? Number(els.yearMinInput.value) : Number(els.yearMaxInput.value);
+  const span = Math.max(1, state.maxBound - state.minBound);
+  const pct = ((val - state.minBound) / span) * 100;
+  els.rangeBubble.textContent = String(val);
+  els.rangeBubble.style.left = `calc(${pct}% + ${11 - pct * 0.22}px)`;
+  els.rangeBubble.hidden = false;
+}
+
+function hideRangeBubble() {
+  if (els.rangeBubble) els.rangeBubble.hidden = true;
+}
+
+els.yearMinInput.addEventListener("input", () => showRangeBubble("min"));
+els.yearMaxInput.addEventListener("input", () => showRangeBubble("max"));
+els.yearMinInput.addEventListener("pointerdown", () => showRangeBubble("min"));
+els.yearMaxInput.addEventListener("pointerdown", () => showRangeBubble("max"));
+["pointerup", "pointercancel", "touchend", "mouseup", "blur"].forEach((ev) => {
+  els.yearMinInput.addEventListener(ev, hideRangeBubble);
+  els.yearMaxInput.addEventListener(ev, hideRangeBubble);
+});
+
+document.querySelectorAll(".year-step-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.stepTarget;
+    const delta = Number(btn.dataset.step || 0);
+    if (target === "min") {
+      const next = Math.min(state.yearMax, Math.max(state.minBound, state.yearMin + delta));
+      if (next === state.yearMin) return;
+      els.yearMinInput.value = String(next);
+      handleYearRangeInput("min");
+    } else if (target === "max") {
+      const next = Math.max(state.yearMin, Math.min(state.maxBound, state.yearMax + delta));
+      if (next === state.yearMax) return;
+      els.yearMaxInput.value = String(next);
+      handleYearRangeInput("max");
+    }
+  });
+});
+
 async function ensureGameAwardsLoaded() {
   if (gameAwardsDataset) return;
   renderLoadingSkeletons(5);
-  const res = await fetch("./game-awards-data.json?v=20261219o");
+  const res = await fetch("./game-awards-data.json?v=20261219p");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const payload = await res.json();
   const postersMap = new Map();
@@ -2579,7 +2641,7 @@ syncStickyOffsets();
 
 updateBrandSwitchUI();
 
-fetch("./category-descriptions.json?v=20261219o")
+fetch("./category-descriptions.json?v=20261219p")
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     if (d && typeof d === "object") {

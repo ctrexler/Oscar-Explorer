@@ -681,6 +681,105 @@ body {
   scrollbar-width: thin;
 }
 
+.ceremony-range-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 11px;
+  border: 1.5px solid var(--gold);
+  background: var(--gold-soft);
+}
+
+.ceremony-range-box .pill {
+  color: var(--gold);
+  font-weight: 700;
+  border-color: transparent;
+  background: transparent;
+}
+
+.range-header {
+  align-items: center;
+  gap: 6px;
+}
+
+.range-steppers {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.year-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--nested-bg);
+}
+
+.year-step-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: none;
+  background: var(--surface-elevated);
+  color: var(--gold);
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s var(--ease-out), background 0.14s ease;
+}
+
+.year-step-btn:active {
+  transform: scale(0.88);
+  background: var(--gold-soft);
+}
+
+.year-stepper .range-readout {
+  min-width: 38px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.range-dash {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.range-bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--gold);
+  color: #15120a;
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="light"] .range-bubble {
+  color: #ffffff;
+}
+
+.range-bubble[hidden] {
+  display: none;
+}
+
 .ceremony-has-cat-dot {
   display: inline-block;
   width: 6px;
