@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219g";
+import { createTriviaController } from "./trivia.js?v=20261219h";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -2453,7 +2453,7 @@ if (els.brandSwitchBtn && els.brandSwitchDropdown) {
 
 updateBrandSwitchUI();
 
-fetch("./category-descriptions.json?v=20261219g")
+fetch("./category-descriptions.json?v=20261219h")
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     if (d && typeof d === "object") {
