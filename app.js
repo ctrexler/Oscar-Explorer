@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219b";
+import { createTriviaController } from "./trivia.js?v=20261219c";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -718,10 +718,12 @@ async function loadAllCeremonies() {
     for (const upd of cachedUpdates) {
       mergedMap.set(upd.id, upd);
     }
-
-    state.ceremonies = [...mergedMap.values()].sort(
+    oscarsDataset.ceremonies = [...mergedMap.values()].sort(
       (a, b) => b.year - a.year || b.id.localeCompare(a.id)
     );
+    if (isGameMode()) return;
+
+    state.ceremonies = oscarsDataset.ceremonies;
     buildSearchIndex();
     const years = state.ceremonies.map((c) => c.year);
     state.minBound = Math.min(...years);
@@ -2116,7 +2118,7 @@ function resetToDefault() {
     setTriviaMode(false);
   }
   const latest = state.ceremonies[0];
-  if (!latest) return;
+  if (!latest) return Promise.resolve();
 
   navHistory.length = 0;
   updateBackButton();
@@ -2142,8 +2144,9 @@ function resetToDefault() {
   state.yearMax = state.maxBound;
   state.selectedDecade = getDecade(latest.year);
 
-  selectCeremony(latest.id);
+  const p = selectCeremony(latest.id);
   window.scrollTo({ top: 0, behavior: "smooth" });
+  return p;
 }
 
 els.brandResetBtn.addEventListener("click", resetToDefault);
@@ -2302,7 +2305,7 @@ function applyActiveDatasetCeremonies() {
 async function ensureGameAwardsLoaded() {
   if (gameAwardsDataset) return;
   els.stage.innerHTML = `<div class="status-box">Loading Game Awards archive…</div>`;
-  const res = await fetch("./game-awards-data.json?v=20261219b");
+  const res = await fetch("./game-awards-data.json?v=20261219c");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const payload = await res.json();
   const postersMap = new Map();
@@ -2357,8 +2360,7 @@ async function switchShow(showName) {
   closeBrandSwitchMenu();
   if (inTriviaMode) setTriviaMode(false);
   if (state.show === showName) return;
-  state.show = showName;
-  updateBrandSwitchUI();
+
   if (showName === "gameawards") {
     try {
       await ensureGameAwardsLoaded();
@@ -2366,9 +2368,18 @@ async function switchShow(showName) {
       els.stage.innerHTML = `<div class="status-box"><strong>Could not load Game Awards archive:</strong> ${escapeHtml(err.message)}</div>`;
       return;
     }
+  } else if (!oscarsDataset) {
+    return;
   }
+
+  state.show = showName;
+  resultsCache.clear();
+  navHistory.length = 0;
+  state.currentResults = [];
+  state.expandedId = null;
+  updateBrandSwitchUI();
   applyActiveDatasetCeremonies();
-  resetToDefault();
+  await resetToDefault();
 }
 
 if (els.brandSwitchBtn && els.brandSwitchDropdown) {
@@ -2385,21 +2396,6 @@ if (els.brandSwitchBtn && els.brandSwitchDropdown) {
   });
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".brand-switch-wrap")) closeBrandSwitchMenu();
-  });
-}
-
-if (els.tgaSourceBar) {
-  els.tgaSourceBar.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-tga-source]");
-    if (!btn) return;
-    const next = btn.dataset.tgaSource;
-    if (!next || next === state.tgaSource) return;
-    state.tgaSource = next;
-    document.querySelectorAll("[data-tga-source]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.tgaSource === next);
-    });
-    applyActiveDatasetCeremonies();
-    resetToDefault();
   });
 }
 
