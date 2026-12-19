@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261218f";
+import { createTriviaController } from "./trivia.js?v=20261219a";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -52,6 +52,8 @@ const navHistory = [];
 let filmCreditsMap = new Map();
 let filmPostersMap = new Map();
 let personPhotosMap = new Map();
+let oscarsDataset = null;
+let gameAwardsDataset = null;
 let searchIndexPeople = [];
 let searchIndexMovies = [];
 let searchIndexFranchises = [];
@@ -59,6 +61,8 @@ let franchiseToMovies = new Map();
 let movieToFranchise = new Map();
 
 const state = {
+  show: "oscars",
+  tgaSource: "tga",
   apiKey: localStorage.getItem(STORAGE_KEY) || "",
   ceremonies: DEMO_CEREMONIES,
   minBound: 1929,
@@ -82,6 +86,11 @@ const state = {
 
 const els = {
   brandResetBtn: document.getElementById("brand-reset-btn"),
+  brandIcon: document.getElementById("brand-icon"),
+  brandTitle: document.getElementById("brand-title"),
+  brandSwitchBtn: document.getElementById("brand-switch-btn"),
+  brandSwitchDropdown: document.getElementById("brand-switch-dropdown"),
+  tgaSourceBar: document.getElementById("tga-source-bar"),
   headerMenuBtn: document.getElementById("header-menu-btn"),
   headerMenuDropdown: document.getElementById("header-menu-dropdown"),
   menuTriviaBtn: document.getElementById("menu-trivia-btn"),
@@ -179,15 +188,39 @@ async function fetchAwardDB(path, retries = 2) {
   return res.json();
 }
 
+function isGameMode() {
+  return state.show === "gameawards";
+}
+
+function getMediaUrl(pathOrId, size = "w92") {
+  if (!pathOrId) return "";
+  const s = String(pathOrId);
+  if (s.startsWith("/")) {
+    return `https://image.tmdb.org/t/p/${size}${s}`;
+  }
+  const igdbSize = size === "w500" ? "t_cover_big" : "t_cover_small";
+  return `https://images.igdb.com/igdb/image/upload/${igdbSize}/${s}.jpg`;
+}
+
 function isPersonCategory(categoryName) {
+  if (isGameMode()) {
+    return /\b(performance|actor|actress|voice|cast|content creator|esports player|esports coach|esports host|developer|studio|esports team|esports org)\b/i.test(
+      categoryName
+    );
+  }
   return /\b(actor|actress|directing|director|performer)\b/i.test(categoryName);
 }
 
+function isStudioCategory(categoryName) {
+  return isGameMode() && /^(developer|studio|esports team|esports org)/i.test(categoryName);
+}
+
 function isActingCategory(categoryName) {
-  return /\b(actor|actress|performer)\b/i.test(categoryName);
+  return /\b(actor|actress|performer|performance|voice)\b/i.test(categoryName);
 }
 
 function showChipsForCategory(categoryName) {
+  if (isGameMode()) return true;
   return /\b(actor|actress|directing|director|performer|writing|screenplay|story|music|score|song|cinematography)\b/i.test(
     categoryName
   );
@@ -580,7 +613,7 @@ async function saveCachedUpdates(ceremonies) {
 }
 
 async function checkForApiUpdates() {
-  if (!state.apiKey) return;
+  if (!state.apiKey || isGameMode()) return;
   try {
     const orgData = await fetchAwardDB("/organizations/oscars");
     const remoteEvents = orgData.events || [];
@@ -624,7 +657,7 @@ async function loadAllCeremonies() {
   els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
 
   try {
-    const res = await fetch("./oscars-data.json?v=20261218e");
+    const res = await fetch("./oscars-data.json?v=20261219a");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     filmPostersMap = new Map();
@@ -668,6 +701,12 @@ async function loadAllCeremonies() {
         ),
       };
     });
+    oscarsDataset = {
+      ceremonies: baseCeremonies,
+      postersMap: filmPostersMap,
+      creditsMap: filmCreditsMap,
+      photosMap: personPhotosMap,
+    };
     const cachedUpdates = await getCachedUpdates();
 
     const mergedMap = new Map(baseCeremonies.map((c) => [c.id, c]));
@@ -979,7 +1018,7 @@ function renderStage() {
     els.personBannerWrap.hidden = false;
     const pPhoto = personPhotosMap.get(detectedPerson) || "";
     if (pPhoto) {
-      els.bannerThumb.src = `https://image.tmdb.org/t/p/w185${pPhoto}`;
+      els.bannerThumb.src = getMediaUrl(pPhoto, "w185");
       els.bannerThumb.alt = `${detectedPerson} photo`;
       els.bannerThumb.dataset.posterPath = pPhoto;
       els.bannerThumb.dataset.posterTitle = detectedPerson;
@@ -1015,7 +1054,7 @@ function renderStage() {
           })()
         : "";
     if (mPoster) {
-      els.bannerThumb.src = `https://image.tmdb.org/t/p/w92${mPoster}`;
+      els.bannerThumb.src = getMediaUrl(mPoster, "w92");
       els.bannerThumb.alt = `${state.searchQuery.trim()} poster`;
       els.bannerThumb.dataset.posterPath = mPoster;
       els.bannerThumb.dataset.posterTitle = state.searchQuery.trim();
@@ -1060,16 +1099,18 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   const nomsCount = item.relatedCategories ? item.relatedCategories.length : 0;
 
   const isPersonCard = !isPersonSearch && isPersonCategory(categoryName);
+  const isStudioCard = !isPersonSearch && isStudioCategory(categoryName);
   const primaryPerson = isPersonCard ? splitPeopleNames(item.people)[0] || item.title || "" : "";
   const fullPageTarget = isPersonCard ? primaryPerson : item.workTitle || "";
+  const fullPageNoun = isStudioCard ? "studio" : isPersonCard ? "person" : isGameMode() ? "game" : "movie";
   const fullPageLinkHtml = fullPageTarget
-    ? `<button type="button" class="view-full-link" data-action="${isPersonCard ? "full-person" : "full-movie"}" data-target="${escapeHtml(fullPageTarget)}">View ${isPersonCard ? "person" : "movie"}'s full page</button>`
+    ? `<button type="button" class="view-full-link" data-action="${isPersonCard ? "full-person" : "full-movie"}" data-target="${escapeHtml(fullPageTarget)}">View ${fullPageNoun}'s full page</button>`
     : "";
 
   const renderPersonChip = (person) => {
     const pPhoto = personPhotosMap.get(person) || "";
     const avatarHtml = pPhoto
-      ? `<img class="person-chip-avatar" src="https://image.tmdb.org/t/p/w92${escapeHtml(pPhoto)}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />`
+      ? `<img class="person-chip-avatar" src="${escapeHtml(getMediaUrl(pPhoto, "w92"))}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />`
       : "";
     return `<button type="button" class="person-chip${pPhoto ? " has-avatar" : ""}" data-action="person" data-person="${escapeHtml(person)}">${avatarHtml}<span>${escapeHtml(person)}</span></button>`;
   };
@@ -1168,7 +1209,7 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   const thumbSize = thumbIsPerson ? "w185" : "w92";
   const thumbTitle = thumbIsPerson ? primaryPerson : item.workTitle;
   const posterHtml = thumbPath
-    ? `<img class="card-poster${isNested ? " nested" : ""}${thumbIsPerson ? " person" : ""}" src="https://image.tmdb.org/t/p/${thumbSize}${escapeHtml(thumbPath)}" alt="${escapeHtml(thumbTitle)} ${thumbIsPerson ? "photo" : "poster"}" data-action="poster" data-poster-path="${escapeHtml(thumbPath)}" data-poster-title="${escapeHtml(thumbTitle)}" loading="lazy" decoding="async" onerror="this.remove()" />`
+    ? `<img class="card-poster${isNested ? " nested" : ""}${thumbIsPerson ? " person" : ""}" src="${escapeHtml(getMediaUrl(thumbPath, thumbSize))}" alt="${escapeHtml(thumbTitle)} ${thumbIsPerson ? "photo" : "poster"}" data-action="poster" data-poster-path="${escapeHtml(thumbPath)}" data-poster-title="${escapeHtml(thumbTitle)}" loading="lazy" decoding="async" onerror="this.remove()" />`
     : "";
 
   card.innerHTML = `
@@ -1419,11 +1460,21 @@ function pushNavHistory() {
     scrollY: window.scrollY,
   });
   updateBackButton();
+  if (els.searchInput) {
+    els.searchInput.placeholder = isGameMode()
+      ? "Search game, studio, or person…"
+      : "Search film or person…";
+  }
 }
 
 async function goBack() {
   const prev = navHistory.pop();
   updateBackButton();
+  if (els.searchInput) {
+    els.searchInput.placeholder = isGameMode()
+      ? "Search game, studio, or person…"
+      : "Search film or person…";
+  }
   if (!prev) return;
 
   const ceremonyChanged =
@@ -1877,7 +1928,13 @@ function applyTheme(theme) {
   const isLight = theme === "light";
   document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute("content", isLight ? "#f6f3ea" : "#0b0b10");
+  if (metaTheme) {
+    if (isGameMode()) {
+      metaTheme.setAttribute("content", isLight ? "#eff4fb" : "#060913");
+    } else {
+      metaTheme.setAttribute("content", isLight ? "#f6f3ea" : "#0b0b10");
+    }
+  }
   if (els.menuThemeBtn) {
     els.menuThemeBtn.textContent = isLight ? "☾ Dark Theme" : "☀ Light Theme";
   }
@@ -1958,6 +2015,11 @@ function resetToDefault() {
 
   navHistory.length = 0;
   updateBackButton();
+  if (els.searchInput) {
+    els.searchInput.placeholder = isGameMode()
+      ? "Search game, studio, or person…"
+      : "Search film or person…";
+  }
 
   state.searchQuery = "";
   state.searchMode = "";
@@ -1991,10 +2053,10 @@ function openPosterLightbox(thumbEl, posterPath, title) {
   const caption = els.posterLightboxCaption;
 
   activePosterRect = thumbEl.getBoundingClientRect();
-  img.src = `https://image.tmdb.org/t/p/w500${posterPath}`;
+  img.src = getMediaUrl(posterPath, "w500");
   img.onerror = () => {
     img.onerror = null;
-    img.src = `https://image.tmdb.org/t/p/w92${posterPath}`;
+    img.src = getMediaUrl(posterPath, "w92");
   };
   img.alt = title ? `${title} poster` : "Movie poster";
   caption.textContent = title || "";
@@ -2070,5 +2132,161 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
+
+function closeBrandSwitchMenu() {
+  if (!els.brandSwitchDropdown || !els.brandSwitchBtn) return;
+  els.brandSwitchDropdown.hidden = true;
+  els.brandSwitchBtn.setAttribute("aria-expanded", "false");
+}
+
+function updateBrandSwitchUI() {
+  const game = isGameMode();
+  document.documentElement.setAttribute("data-show", game ? "gameawards" : "oscars");
+  if (els.brandIcon) els.brandIcon.textContent = game ? "◆" : "★";
+  if (els.brandTitle) els.brandTitle.textContent = game ? "Game Awards Explorer" : "Oscar Explorer";
+  if (els.menuTriviaBtn) els.menuTriviaBtn.hidden = game;
+  if (els.tgaSourceBar) els.tgaSourceBar.hidden = !game;
+  if (els.searchInput) {
+    els.searchInput.placeholder = game
+      ? "Search game, studio, or person…"
+      : "Search film or person…";
+  }
+  document.querySelectorAll("[data-show-opt]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.showOpt === state.show);
+  });
+  document.querySelectorAll("[data-tga-source]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.tgaSource === state.tgaSource);
+  });
+  applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+}
+
+function applyActiveDatasetCeremonies() {
+  let list = [];
+  if (isGameMode() && gameAwardsDataset) {
+    list = gameAwardsDataset.ceremonies.filter((c) => {
+      if (state.tgaSource === "both") return true;
+      return (c.source || "tga") === state.tgaSource;
+    });
+    filmPostersMap = gameAwardsDataset.postersMap;
+    filmCreditsMap = gameAwardsDataset.creditsMap;
+    personPhotosMap = gameAwardsDataset.photosMap;
+  } else if (oscarsDataset) {
+    list = oscarsDataset.ceremonies;
+    filmPostersMap = oscarsDataset.postersMap;
+    filmCreditsMap = oscarsDataset.creditsMap;
+    personPhotosMap = oscarsDataset.photosMap;
+  }
+  state.ceremonies = list;
+  const years = list.map((c) => c.year).filter(Boolean);
+  if (years.length) {
+    state.minBound = Math.min(...years);
+    state.maxBound = Math.max(...years);
+    state.yearMin = state.minBound;
+    state.yearMax = state.maxBound;
+    els.yearMinInput.min = String(state.minBound);
+    els.yearMinInput.max = String(state.maxBound);
+    els.yearMaxInput.min = String(state.minBound);
+    els.yearMaxInput.max = String(state.maxBound);
+  }
+  buildSearchIndex();
+  renderYearRangeTicks();
+}
+
+async function ensureGameAwardsLoaded() {
+  if (gameAwardsDataset) return;
+  els.stage.innerHTML = `<div class="status-box">Loading Game Awards archive…</div>`;
+  const res = await fetch("./game-awards-data.json?v=20261219a");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const payload = await res.json();
+  const postersMap = new Map();
+  if (payload.gameCovers && typeof payload.gameCovers === "object") {
+    for (const [game, id] of Object.entries(payload.gameCovers)) {
+      if (id) postersMap.set(game, String(id));
+    }
+  }
+  const photosMap = new Map();
+  if (payload.personPhotos && typeof payload.personPhotos === "object") {
+    for (const [person, pp] of Object.entries(payload.personPhotos)) {
+      if (pp) photosMap.set(person, String(pp));
+    }
+  }
+  const creditsMap = new Map();
+  if (payload.gameCredits && typeof payload.gameCredits === "object") {
+    for (const [game, entries] of Object.entries(payload.gameCredits)) {
+      const parsed = asArray(entries).map((raw) => {
+        const [name, role = ""] = String(raw).split("\t");
+        return { name, nameLower: name.toLowerCase(), role };
+      });
+      creditsMap.set(game, parsed);
+    }
+  }
+  const ceremonies = (payload.ceremonies || []).map((c) => ({
+    ...c,
+    results: attachRelatedCategories(
+      asArray(c.results).map((g) => ({
+        ...g,
+        entries: asArray(g.entries).map((e) => ({
+          ...e,
+          people: asArray(e.people),
+          notes: asArray(e.notes),
+          relatedCategories: [],
+        })),
+      }))
+    ),
+  }));
+  gameAwardsDataset = { ceremonies, postersMap, creditsMap, photosMap };
+}
+
+async function switchShow(showName) {
+  closeBrandSwitchMenu();
+  if (inTriviaMode) setTriviaMode(false);
+  if (state.show === showName) return;
+  state.show = showName;
+  updateBrandSwitchUI();
+  if (showName === "gameawards") {
+    try {
+      await ensureGameAwardsLoaded();
+    } catch (err) {
+      els.stage.innerHTML = `<div class="status-box"><strong>Could not load Game Awards archive:</strong> ${escapeHtml(err.message)}</div>`;
+      return;
+    }
+  }
+  applyActiveDatasetCeremonies();
+  resetToDefault();
+}
+
+if (els.brandSwitchBtn && els.brandSwitchDropdown) {
+  els.brandSwitchBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const willOpen = els.brandSwitchDropdown.hidden;
+    els.brandSwitchDropdown.hidden = !willOpen;
+    els.brandSwitchBtn.setAttribute("aria-expanded", String(willOpen));
+  });
+  els.brandSwitchDropdown.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-show-opt]");
+    if (!btn) return;
+    switchShow(btn.dataset.showOpt);
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".brand-switch-wrap")) closeBrandSwitchMenu();
+  });
+}
+
+if (els.tgaSourceBar) {
+  els.tgaSourceBar.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tga-source]");
+    if (!btn) return;
+    const next = btn.dataset.tgaSource;
+    if (!next || next === state.tgaSource) return;
+    state.tgaSource = next;
+    document.querySelectorAll("[data-tga-source]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tgaSource === next);
+    });
+    applyActiveDatasetCeremonies();
+    resetToDefault();
+  });
+}
+
+updateBrandSwitchUI();
 
 loadAllCeremonies();

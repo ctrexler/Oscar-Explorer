@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261218f" />
+  <link rel="stylesheet" href="./styles.css?v=20261219a" />
 </head>
 <body>
   <div class="app-shell">
@@ -45,10 +45,26 @@
             <button id="menu-about-btn" class="header-menu-item" type="button">ℹ About</button>
           </div>
         </div>
-        <button id="brand-reset-btn" class="brand" type="button" aria-label="Reset to latest Oscars">
-          <span class="trophy-dot" aria-hidden="true">★</span>
-          <h1>Oscar Explorer</h1>
-        </button>
+        <div class="brand-group">
+          <button id="brand-reset-btn" class="brand" type="button" aria-label="Reset to latest ceremony">
+            <span id="brand-icon" class="trophy-dot" aria-hidden="true">★</span>
+            <h1 id="brand-title">Oscar Explorer</h1>
+          </button>
+          <div class="brand-switch-wrap">
+            <button
+              id="brand-switch-btn"
+              class="brand-switch-btn"
+              type="button"
+              aria-label="Switch awards show"
+              aria-expanded="false"
+              aria-haspopup="true"
+            >▾</button>
+            <div id="brand-switch-dropdown" class="brand-switch-dropdown" hidden>
+              <button type="button" class="header-menu-item brand-opt" data-show-opt="oscars">★ Oscar Explorer</button>
+              <button type="button" class="header-menu-item brand-opt" data-show-opt="gameawards">◆ Game Awards Explorer</button>
+            </div>
+          </div>
+        </div>
       </header>
 
       <section id="explorer-controls" class="controls" aria-label="Filters">
@@ -109,6 +125,11 @@
     </div>
 
     <div class="drawer-body">
+      <div id="tga-source-bar" class="tga-source-bar" role="group" aria-label="Game Awards dataset" hidden>
+        <button type="button" class="tga-source-btn active" data-tga-source="tga">TGA (2014+)</button>
+        <button type="button" class="tga-source-btn" data-tga-source="spike">Spike VGA (03–13)</button>
+        <button type="button" class="tga-source-btn" data-tga-source="both">Both</button>
+      </div>
       <div class="drawer-columns">
         <div class="wheel-col">
           <div class="wheel-col-label">
@@ -207,6 +228,6 @@
     <div id="poster-lightbox-caption" class="poster-lightbox-caption"></div>
   </div>
 
-  <script type="module" src="./app.js?v=20261218f"></script>
+  <script type="module" src="./app.js?v=20261219a"></script>
 </body>
 </html>

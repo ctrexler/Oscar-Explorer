@@ -28,6 +28,39 @@
   --nested-bg: rgba(242, 238, 228, 0.78);
 }
 
+:root[data-show="gameawards"] {
+  --bg: #060913;
+  --surface: #0e1424;
+  --surface-elevated: #161f36;
+  --border: rgba(120, 170, 255, 0.14);
+  --text: #eef3ff;
+  --muted: #93a3c4;
+  --gold: #4da6ff;
+  --gold-soft: rgba(77, 166, 255, 0.16);
+  --dock-bg: rgba(12, 18, 34, 0.97);
+  --wheel-bg: rgba(8, 12, 24, 0.85);
+  --nested-bg: rgba(7, 11, 22, 0.62);
+}
+
+:root[data-show="gameawards"][data-theme="light"] {
+  --bg: #eff4fb;
+  --surface: #ffffff;
+  --surface-elevated: #f4f8ff;
+  --border: rgba(29, 78, 216, 0.14);
+  --text: #0f172a;
+  --muted: #4b5d7a;
+  --gold: #1d4ed8;
+  --gold-soft: rgba(29, 78, 216, 0.11);
+  --dock-bg: rgba(248, 251, 255, 0.97);
+  --wheel-bg: rgba(226, 235, 250, 0.9);
+  --nested-bg: rgba(234, 241, 252, 0.82);
+}
+
+:root[data-show="gameawards"] .trophy-dot {
+  background: linear-gradient(135deg, #60b8ff, #2563eb);
+  color: #f8fbff;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -149,6 +182,97 @@ body {
   .brand h1 {
     font-size: 1.65rem;
   }
+}
+
+.brand-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+}
+
+.brand-switch-wrap {
+  position: relative;
+}
+
+.brand-switch-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--gold);
+  font-size: 0.95rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s var(--ease-out), background 0.18s ease;
+}
+
+.brand-switch-btn:active {
+  transform: scale(0.92);
+}
+
+.brand-switch-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 215px;
+  z-index: 68;
+  border-radius: 14px;
+  border: 1.5px solid var(--gold);
+  background: var(--surface-elevated);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.brand-switch-dropdown[hidden] {
+  display: none;
+}
+
+.brand-opt.active {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.tga-source-bar {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--nested-bg);
+  flex-shrink: 0;
+}
+
+.tga-source-bar[hidden] {
+  display: none;
+}
+
+.tga-source-btn {
+  flex: 1;
+  min-height: 32px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.tga-source-btn.active {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: var(--gold);
 }
 
 .brand {
@@ -1247,6 +1371,27 @@ body {
 
 .card-poster.person {
   object-position: center top;
+}
+
+:root[data-show="gameawards"] .nominee-card.winner {
+  border-color: rgba(77, 166, 255, 0.5);
+  background: linear-gradient(160deg, rgba(77, 166, 255, 0.14), var(--surface) 60%);
+}
+
+:root[data-show="gameawards"] .drawer-edge-tab,
+:root[data-show="gameawards"] .filters-drawer-right,
+:root[data-show="gameawards"] .trivia-nav-btn {
+  border-color: rgba(77, 166, 255, 0.62);
+}
+
+:root[data-show="gameawards"] .brand h1 {
+  font-size: 1.72rem;
+}
+
+@media (max-width: 430px) {
+  :root[data-show="gameawards"] .brand h1 {
+    font-size: 1.32rem;
+  }
 }
 
 .detail-label-row {
