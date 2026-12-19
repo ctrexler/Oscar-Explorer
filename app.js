@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219a";
+import { createTriviaController } from "./trivia.js?v=20261219b";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -52,6 +52,7 @@ const navHistory = [];
 let filmCreditsMap = new Map();
 let filmPostersMap = new Map();
 let personPhotosMap = new Map();
+let companyLogosSet = new Set();
 let oscarsDataset = null;
 let gameAwardsDataset = null;
 let searchIndexPeople = [];
@@ -121,6 +122,7 @@ const els = {
   bannerThumb: document.getElementById("banner-thumb"),
   personBanner: document.getElementById("person-banner"),
   searchSwitchBtn: document.getElementById("search-switch-btn"),
+  decadeSection: document.getElementById("decade-section"),
   decadeRail: document.getElementById("decade-rail"),
   ceremonySummary: document.getElementById("ceremony-summary"),
   ceremonySection: document.getElementById("ceremony-section"),
@@ -192,11 +194,14 @@ function isGameMode() {
   return state.show === "gameawards";
 }
 
-function getMediaUrl(pathOrId, size = "w92") {
+function getMediaUrl(pathOrId, size = "w92", isLogo = false) {
   if (!pathOrId) return "";
   const s = String(pathOrId);
   if (s.startsWith("/")) {
     return `https://image.tmdb.org/t/p/${size}${s}`;
+  }
+  if (isLogo) {
+    return `https://images.igdb.com/igdb/image/upload/t_logo_med/${s}.png`;
   }
   const igdbSize = size === "w500" ? "t_cover_big" : "t_cover_small";
   return `https://images.igdb.com/igdb/image/upload/${igdbSize}/${s}.jpg`;
@@ -802,6 +807,12 @@ function snapAllWheels({ smooth = true } = {}) {
 }
 
 function renderDecadeRail() {
+  if (isGameMode()) {
+    if (els.decadeSection) els.decadeSection.hidden = true;
+    els.decadeRail.innerHTML = "";
+    return;
+  }
+  if (els.decadeSection) els.decadeSection.hidden = false;
   const allDecades = [...new Set(state.ceremonies.map((c) => getDecade(c.year)))];
   const decades = state.sliderFiltering
     ? [CUSTOM_OPT, ALL_DECADES, ...allDecades]
@@ -828,6 +839,59 @@ function renderDecadeRail() {
 }
 
 function renderCeremonyRail() {
+  if (isGameMode()) {
+    els.ceremonySection.hidden = false;
+    els.ceremonyRail.innerHTML = "";
+
+    const allBtn = document.createElement("button");
+    allBtn.type = "button";
+    allBtn.className = `pill${state.selectedCeremonyId === ALL_DECADE_ID ? " active" : ""}`;
+    allBtn.textContent = state.sliderFiltering ? CUSTOM_OPT : "All Ceremonies";
+    allBtn.addEventListener("click", () => {
+      if (state.sliderFiltering) return;
+      state.selectedDecade = ALL_DECADES;
+      state.yearMin = state.minBound;
+      state.yearMax = state.maxBound;
+      selectCeremony(ALL_DECADE_ID);
+    });
+    els.ceremonyRail.appendChild(allBtn);
+
+    const inScope = state.sliderFiltering ? getCeremoniesInRange() : state.ceremonies;
+    const tgaList = inScope.filter((c) => (c.source || "tga") === "tga");
+    const spikeList = inScope.filter((c) => c.source === "spike");
+
+    if (tgaList.length) {
+      const hdr = document.createElement("div");
+      hdr.className = "ceremony-divider";
+      hdr.textContent = "The Game Awards";
+      els.ceremonyRail.appendChild(hdr);
+      for (const ceremony of tgaList) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}`;
+        btn.textContent = ceremony.label;
+        btn.addEventListener("click", () => selectCeremony(ceremony.id));
+        els.ceremonyRail.appendChild(btn);
+      }
+    }
+
+    if (spikeList.length) {
+      const hdr = document.createElement("div");
+      hdr.className = "ceremony-divider";
+      hdr.textContent = "Spike VGA / VGX";
+      els.ceremonyRail.appendChild(hdr);
+      for (const ceremony of spikeList) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}`;
+        btn.textContent = ceremony.label;
+        btn.addEventListener("click", () => selectCeremony(ceremony.id));
+        els.ceremonyRail.appendChild(btn);
+      }
+    }
+    return;
+  }
+
   if (state.selectedDecade === ALL_DECADES) {
     els.ceremonySection.hidden = true;
     els.ceremonyRail.innerHTML = "";
@@ -1017,12 +1081,15 @@ function renderStage() {
     els.personBanner.hidden = false;
     els.personBannerWrap.hidden = false;
     const pPhoto = personPhotosMap.get(detectedPerson) || "";
+    const isLogoBanner = companyLogosSet.has(detectedPerson);
     if (pPhoto) {
-      els.bannerThumb.src = getMediaUrl(pPhoto, "w185");
-      els.bannerThumb.alt = `${detectedPerson} photo`;
+      els.bannerThumb.src = getMediaUrl(pPhoto, "w185", isLogoBanner);
+      els.bannerThumb.alt = `${detectedPerson} ${isLogoBanner ? "logo" : "photo"}`;
       els.bannerThumb.dataset.posterPath = pPhoto;
       els.bannerThumb.dataset.posterTitle = detectedPerson;
+      els.bannerThumb.dataset.posterLogo = isLogoBanner ? "1" : "0";
       els.bannerThumb.classList.add("person");
+      els.bannerThumb.classList.toggle("logo", isLogoBanner);
       els.bannerThumb.hidden = false;
       els.bannerThumb.onerror = () => {
         els.bannerThumb.hidden = true;
@@ -1058,7 +1125,8 @@ function renderStage() {
       els.bannerThumb.alt = `${state.searchQuery.trim()} poster`;
       els.bannerThumb.dataset.posterPath = mPoster;
       els.bannerThumb.dataset.posterTitle = state.searchQuery.trim();
-      els.bannerThumb.classList.remove("person");
+      els.bannerThumb.dataset.posterLogo = "0";
+      els.bannerThumb.classList.remove("person", "logo");
       els.bannerThumb.hidden = false;
       els.bannerThumb.onerror = () => {
         els.bannerThumb.hidden = true;
@@ -1109,8 +1177,9 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
 
   const renderPersonChip = (person) => {
     const pPhoto = personPhotosMap.get(person) || "";
+    const isLogo = pPhoto && companyLogosSet.has(person);
     const avatarHtml = pPhoto
-      ? `<img class="person-chip-avatar" src="${escapeHtml(getMediaUrl(pPhoto, "w92"))}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />`
+      ? `<img class="person-chip-avatar${isLogo ? " logo" : ""}" src="${escapeHtml(getMediaUrl(pPhoto, "w92", isLogo))}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />`
       : "";
     return `<button type="button" class="person-chip${pPhoto ? " has-avatar" : ""}" data-action="person" data-person="${escapeHtml(person)}">${avatarHtml}<span>${escapeHtml(person)}</span></button>`;
   };
@@ -1208,8 +1277,9 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
   const thumbIsPerson = Boolean(personPhotoPath);
   const thumbSize = thumbIsPerson ? "w185" : "w92";
   const thumbTitle = thumbIsPerson ? primaryPerson : item.workTitle;
+  const thumbIsLogo = thumbIsPerson && companyLogosSet.has(primaryPerson);
   const posterHtml = thumbPath
-    ? `<img class="card-poster${isNested ? " nested" : ""}${thumbIsPerson ? " person" : ""}" src="${escapeHtml(getMediaUrl(thumbPath, thumbSize))}" alt="${escapeHtml(thumbTitle)} ${thumbIsPerson ? "photo" : "poster"}" data-action="poster" data-poster-path="${escapeHtml(thumbPath)}" data-poster-title="${escapeHtml(thumbTitle)}" loading="lazy" decoding="async" onerror="this.remove()" />`
+    ? `<img class="card-poster${isNested ? " nested" : ""}${thumbIsPerson ? " person" : ""}${thumbIsLogo ? " logo" : ""}" src="${escapeHtml(getMediaUrl(thumbPath, thumbSize, thumbIsLogo))}" alt="${escapeHtml(thumbTitle)} ${thumbIsLogo ? "logo" : thumbIsPerson ? "photo" : "poster"}" data-action="poster" data-poster-path="${escapeHtml(thumbPath)}" data-poster-title="${escapeHtml(thumbTitle)}" data-poster-logo="${thumbIsLogo ? "1" : "0"}" loading="lazy" decoding="async" onerror="this.remove()" />`
     : "";
 
   card.innerHTML = `
@@ -1264,7 +1334,12 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
     if (chip) {
       e.stopPropagation();
       if (chip.dataset.action === "poster") {
-        openPosterLightbox(chip, chip.dataset.posterPath || "", chip.dataset.posterTitle || "");
+        openPosterLightbox(
+          chip,
+          chip.dataset.posterPath || "",
+          chip.dataset.posterTitle || "",
+          chip.dataset.posterLogo === "1"
+        );
         return;
       }
       if (chip.dataset.action === "full-person") {
@@ -1847,32 +1922,62 @@ function renderSearchDropdown(raw) {
   }
 
   let html = "";
-  if (peopleMatches.length) {
-    html += `<div class="dropdown-heading">People</div>`;
-    html += peopleMatches
-      .map(
-        (name) =>
-          `<button type="button" class="dropdown-item" data-dd-type="person" data-dd-val="${escapeHtml(name)}">${escapeHtml(name)}</button>`
-      )
-      .join("");
-  }
-  if (movieMatches.length) {
-    html += `<div class="dropdown-heading">Movies</div>`;
-    html += movieMatches
-      .map(
-        (title) =>
-          `<button type="button" class="dropdown-item" data-dd-type="movie" data-dd-val="${escapeHtml(title)}">${escapeHtml(title)}</button>`
-      )
-      .join("");
-  }
-  if (franchiseMatches.length) {
-    html += `<div class="dropdown-heading">Franchises</div>`;
-    html += franchiseMatches
-      .map(
-        (name) =>
-          `<button type="button" class="dropdown-item" data-dd-type="franchise" data-dd-val="${escapeHtml(name)}">${escapeHtml(name)} (Franchise)</button>`
-      )
-      .join("");
+  if (isGameMode()) {
+    if (movieMatches.length) {
+      html += `<div class="dropdown-heading">Games</div>`;
+      html += movieMatches
+        .map(
+          (title) =>
+            `<button type="button" class="dropdown-item" data-dd-type="movie" data-dd-val="${escapeHtml(title)}">${escapeHtml(title)}</button>`
+        )
+        .join("");
+    }
+    if (peopleMatches.length) {
+      html += `<div class="dropdown-heading">Studios &amp; People</div>`;
+      html += peopleMatches
+        .map(
+          (name) =>
+            `<button type="button" class="dropdown-item" data-dd-type="person" data-dd-val="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+        )
+        .join("");
+    }
+    if (franchiseMatches.length) {
+      html += `<div class="dropdown-heading">Franchises</div>`;
+      html += franchiseMatches
+        .map(
+          (name) =>
+            `<button type="button" class="dropdown-item" data-dd-type="franchise" data-dd-val="${escapeHtml(name)}">${escapeHtml(name)} (Franchise)</button>`
+        )
+        .join("");
+    }
+  } else {
+    if (peopleMatches.length) {
+      html += `<div class="dropdown-heading">People</div>`;
+      html += peopleMatches
+        .map(
+          (name) =>
+            `<button type="button" class="dropdown-item" data-dd-type="person" data-dd-val="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+        )
+        .join("");
+    }
+    if (movieMatches.length) {
+      html += `<div class="dropdown-heading">Movies</div>`;
+      html += movieMatches
+        .map(
+          (title) =>
+            `<button type="button" class="dropdown-item" data-dd-type="movie" data-dd-val="${escapeHtml(title)}">${escapeHtml(title)}</button>`
+        )
+        .join("");
+    }
+    if (franchiseMatches.length) {
+      html += `<div class="dropdown-heading">Franchises</div>`;
+      html += franchiseMatches
+        .map(
+          (name) =>
+            `<button type="button" class="dropdown-item" data-dd-type="franchise" data-dd-val="${escapeHtml(name)}">${escapeHtml(name)} (Franchise)</button>`
+        )
+        .join("");
+    }
   }
 
   els.searchDropdown.innerHTML = html;
@@ -2046,19 +2151,21 @@ els.backBtn.addEventListener("click", goBack);
 
 let activePosterRect = null;
 
-function openPosterLightbox(thumbEl, posterPath, title) {
+function openPosterLightbox(thumbEl, posterPath, title, isLogo = false) {
   if (!posterPath || !els.posterLightbox || !els.posterLightboxImg) return;
   const lb = els.posterLightbox;
   const img = els.posterLightboxImg;
   const caption = els.posterLightboxCaption;
 
   activePosterRect = thumbEl.getBoundingClientRect();
-  img.src = getMediaUrl(posterPath, "w500");
+  img.src = getMediaUrl(posterPath, "w500", isLogo);
   img.onerror = () => {
     img.onerror = null;
-    img.src = getMediaUrl(posterPath, "w92");
+    img.src = getMediaUrl(posterPath, "w92", isLogo);
   };
-  img.alt = title ? `${title} poster` : "Movie poster";
+  img.style.background = isLogo ? "#ffffff" : "";
+  img.style.padding = isLogo ? "16px" : "";
+  img.alt = title ? `${title} ${isLogo ? "logo" : "poster"}` : "Movie poster";
   caption.textContent = title || "";
 
   lb.hidden = false;
@@ -2108,7 +2215,8 @@ if (els.bannerThumb) {
     e.stopPropagation();
     const p = els.bannerThumb.dataset.posterPath || "";
     const t = els.bannerThumb.dataset.posterTitle || "";
-    if (p) openPosterLightbox(els.bannerThumb, p, t);
+    const isLogo = els.bannerThumb.dataset.posterLogo === "1";
+    if (p) openPosterLightbox(els.bannerThumb, p, t, isLogo);
   });
 }
 
@@ -2163,18 +2271,17 @@ function updateBrandSwitchUI() {
 function applyActiveDatasetCeremonies() {
   let list = [];
   if (isGameMode() && gameAwardsDataset) {
-    list = gameAwardsDataset.ceremonies.filter((c) => {
-      if (state.tgaSource === "both") return true;
-      return (c.source || "tga") === state.tgaSource;
-    });
+    list = gameAwardsDataset.ceremonies;
     filmPostersMap = gameAwardsDataset.postersMap;
     filmCreditsMap = gameAwardsDataset.creditsMap;
     personPhotosMap = gameAwardsDataset.photosMap;
+    companyLogosSet = gameAwardsDataset.logosSet;
   } else if (oscarsDataset) {
     list = oscarsDataset.ceremonies;
     filmPostersMap = oscarsDataset.postersMap;
     filmCreditsMap = oscarsDataset.creditsMap;
     personPhotosMap = oscarsDataset.photosMap;
+    companyLogosSet = new Set();
   }
   state.ceremonies = list;
   const years = list.map((c) => c.year).filter(Boolean);
@@ -2189,13 +2296,13 @@ function applyActiveDatasetCeremonies() {
     els.yearMaxInput.max = String(state.maxBound);
   }
   buildSearchIndex();
-  renderYearRangeTicks();
+  renderYearRange();
 }
 
 async function ensureGameAwardsLoaded() {
   if (gameAwardsDataset) return;
   els.stage.innerHTML = `<div class="status-box">Loading Game Awards archive…</div>`;
-  const res = await fetch("./game-awards-data.json?v=20261219a");
+  const res = await fetch("./game-awards-data.json?v=20261219b");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const payload = await res.json();
   const postersMap = new Map();
@@ -2205,9 +2312,18 @@ async function ensureGameAwardsLoaded() {
     }
   }
   const photosMap = new Map();
+  const logosSet = new Set();
   if (payload.personPhotos && typeof payload.personPhotos === "object") {
     for (const [person, pp] of Object.entries(payload.personPhotos)) {
       if (pp) photosMap.set(person, String(pp));
+    }
+  }
+  if (payload.companyLogos && typeof payload.companyLogos === "object") {
+    for (const [company, logoId] of Object.entries(payload.companyLogos)) {
+      if (logoId) {
+        photosMap.set(company, String(logoId));
+        logosSet.add(company);
+      }
     }
   }
   const creditsMap = new Map();
@@ -2234,7 +2350,7 @@ async function ensureGameAwardsLoaded() {
       }))
     ),
   }));
-  gameAwardsDataset = { ceremonies, postersMap, creditsMap, photosMap };
+  gameAwardsDataset = { ceremonies, postersMap, creditsMap, photosMap, logosSet };
 }
 
 async function switchShow(showName) {
