@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261218e";
+import { createTriviaController } from "./trivia.js?v=20261218f";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -1066,6 +1066,14 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
     ? `<button type="button" class="view-full-link" data-action="${isPersonCard ? "full-person" : "full-movie"}" data-target="${escapeHtml(fullPageTarget)}">View ${isPersonCard ? "person" : "movie"}'s full page</button>`
     : "";
 
+  const renderPersonChip = (person) => {
+    const pPhoto = personPhotosMap.get(person) || "";
+    const avatarHtml = pPhoto
+      ? `<img class="person-chip-avatar" src="https://image.tmdb.org/t/p/w92${escapeHtml(pPhoto)}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />`
+      : "";
+    return `<button type="button" class="person-chip${pPhoto ? " has-avatar" : ""}" data-action="person" data-person="${escapeHtml(person)}">${avatarHtml}<span>${escapeHtml(person)}</span></button>`;
+  };
+
   const categoriesHtml =
     item.relatedCategories && item.relatedCategories.length
       ? `
@@ -1095,10 +1103,7 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
                       catPeople.length
                         ? `<div class="related-people-chips">
                             ${catPeople
-                              .map(
-                                (person) =>
-                                  `<button type="button" class="person-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
-                              )
+                              .map((person) => renderPersonChip(person))
                               .join("")}
                           </div>`
                         : ""
@@ -1115,10 +1120,7 @@ function createCardElement(item, categoryName, { isPersonSearch = false, delayIn
           <div class="detail-group">
             <div class="related-people-chips">
               ${splitPeopleNames(item.people)
-                .map(
-                  (person) =>
-                    `<button type="button" class="person-chip" data-action="person" data-person="${escapeHtml(person)}">${escapeHtml(person)}</button>`
-                )
+                .map((person) => renderPersonChip(person))
                 .join("")}
             </div>
           </div>

@@ -1363,8 +1363,11 @@ body {
 }
 
 .person-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 34px;
-  padding: 6px 12px;
+  padding: 5px 12px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(11, 11, 16, 0.55);
@@ -1375,6 +1378,21 @@ body {
   cursor: pointer;
   touch-action: manipulation;
   transition: transform 0.14s var(--ease-out), border-color 0.18s ease;
+}
+
+.person-chip.has-avatar {
+  padding-left: 5px;
+}
+
+.person-chip-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  flex-shrink: 0;
+  background: var(--surface-elevated);
+  pointer-events: none;
 }
 
 .person-chip:active {
