@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219m";
+import { createTriviaController } from "./trivia.js?v=20261219n";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -66,14 +66,14 @@ const state = {
   show: "oscars",
   tgaSource: "tga",
   apiKey: localStorage.getItem(STORAGE_KEY) || "",
-  ceremonies: DEMO_CEREMONIES,
+  ceremonies: [],
   minBound: 1929,
   maxBound: 2026,
   yearMin: 1929,
   yearMax: 2026,
   sliderFiltering: false,
   selectedDecade: "2020s",
-  selectedCeremonyId: DEMO_CEREMONIES[0].id,
+  selectedCeremonyId: "",
   selectedCategory: ALL_CATEGORIES,
   winnersOnly: false,
   filtersCollapsed: true,
@@ -82,8 +82,8 @@ const state = {
   activePersonSearch: "",
   renderLimit: 120,
   expandedId: null,
-  currentResults: DEMO_CEREMONIES[0].results,
-  loadingResults: false,
+  currentResults: [],
+  loadingResults: true,
 };
 
 const els = {
@@ -664,8 +664,36 @@ async function checkForApiUpdates() {
   }
 }
 
+function renderLoadingSkeletons(count = 5) {
+  els.stage.innerHTML = Array.from({ length: count })
+    .map(
+      () => `
+      <div class="skeleton-card" aria-hidden="true">
+        <div class="skeleton-row" style="justify-content:space-between;">
+          <div class="skeleton-bar" style="width:92px;height:20px;"></div>
+          <div class="skeleton-bar" style="width:64px;height:18px;border-radius:999px;"></div>
+        </div>
+        <div class="skeleton-row">
+          <div class="skeleton-poster"></div>
+          <div class="skeleton-lines">
+            <div class="skeleton-bar" style="width:68%;height:16px;"></div>
+            <div class="skeleton-bar" style="width:45%;"></div>
+          </div>
+        </div>
+      </div>`
+    )
+    .join("");
+}
+
+function ceremonyHasCategory(ceremony, categoryName) {
+  if (!ceremony || !categoryName || categoryName === ALL_CATEGORIES) return false;
+  return (ceremony.results || []).some(
+    (g) => g.category === categoryName && (g.entries || []).some((e) => e.winner)
+  );
+}
+
 async function loadAllCeremonies() {
-  els.stage.innerHTML = `<div class="status-box">Loading Oscars archive…</div>`;
+  renderLoadingSkeletons(5);
 
   try {
     const res = await fetch("./oscars-data.json?v=20261219a");
@@ -767,7 +795,7 @@ function renderYearRange() {
   if (els.rangeTicks) {
     const marks = [
       { year: state.minBound, label: String(state.minBound), cls: "edge-start" },
-      ...[1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010].map((y) => ({
+      ...[1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].map((y) => ({
         year: y,
         label: `'${String(y).slice(2)}`,
         cls: "",
@@ -868,19 +896,22 @@ function renderCeremonyRail() {
     const tgaList = inScope.filter((c) => (c.source || "tga") === "tga");
     const spikeList = inScope.filter((c) => c.source === "spike");
 
+    const appendCeremonyBtn = (ceremony) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const hasCat = ceremonyHasCategory(ceremony, state.selectedCategory);
+      btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}${hasCat ? " has-cat" : ""}`;
+      btn.innerHTML = `<span>${escapeHtml(ceremony.label)}</span>${hasCat ? '<span class="ceremony-has-cat-dot" aria-label="Has selected category"></span>' : ""}`;
+      btn.addEventListener("click", () => selectCeremony(ceremony.id));
+      els.ceremonyRail.appendChild(btn);
+    };
+
     if (tgaList.length) {
       const hdr = document.createElement("div");
       hdr.className = "ceremony-divider";
       hdr.textContent = "The Game Awards";
       els.ceremonyRail.appendChild(hdr);
-      for (const ceremony of tgaList) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}`;
-        btn.textContent = ceremony.label;
-        btn.addEventListener("click", () => selectCeremony(ceremony.id));
-        els.ceremonyRail.appendChild(btn);
-      }
+      for (const ceremony of tgaList) appendCeremonyBtn(ceremony);
     }
 
     if (spikeList.length) {
@@ -888,14 +919,7 @@ function renderCeremonyRail() {
       hdr.className = "ceremony-divider";
       hdr.textContent = "Spike VGA / VGX";
       els.ceremonyRail.appendChild(hdr);
-      for (const ceremony of spikeList) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}`;
-        btn.textContent = ceremony.label;
-        btn.addEventListener("click", () => selectCeremony(ceremony.id));
-        els.ceremonyRail.appendChild(btn);
-      }
+      for (const ceremony of spikeList) appendCeremonyBtn(ceremony);
     }
     return;
   }
@@ -927,8 +951,9 @@ function renderCeremonyRail() {
   for (const ceremony of inScope) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}`;
-    btn.textContent = ceremony.label;
+    const hasCat = ceremonyHasCategory(ceremony, state.selectedCategory);
+    btn.className = `pill${ceremony.id === state.selectedCeremonyId ? " active" : ""}${hasCat ? " has-cat" : ""}`;
+    btn.innerHTML = `<span>${escapeHtml(ceremony.label)}</span>${hasCat ? '<span class="ceremony-has-cat-dot" aria-label="Has selected category"></span>' : ""}`;
     btn.addEventListener("click", () => selectCeremony(ceremony.id));
     els.ceremonyRail.appendChild(btn);
   }
@@ -957,6 +982,7 @@ function renderCategoryRail() {
         enableWinnersOnly();
       }
       renderFiltersSummary();
+      renderCeremonyRail();
       renderCategoryRail();
       renderStage();
     });
@@ -1804,15 +1830,17 @@ function handleYearRangeInput(source) {
     }
   }
 
-  const allDecades = [...new Set(state.ceremonies.map((c) => getDecade(c.year)))];
-  for (const dec of allDecades) {
-    const decYears = state.ceremonies.filter((c) => getDecade(c.year) === dec).map((c) => c.year);
-    if (decYears.length && minVal === Math.min(...decYears) && maxVal === Math.max(...decYears)) {
-      state.sliderFiltering = false;
-      state.selectedDecade = dec;
-      renderYearRange();
-      selectCeremony(ALL_DECADE_ID);
-      return;
+  if (!isGameMode()) {
+    const allDecades = [...new Set(state.ceremonies.map((c) => getDecade(c.year)))];
+    for (const dec of allDecades) {
+      const decYears = state.ceremonies.filter((c) => getDecade(c.year) === dec).map((c) => c.year);
+      if (decYears.length && minVal === Math.min(...decYears) && maxVal === Math.max(...decYears)) {
+        state.sliderFiltering = false;
+        state.selectedDecade = dec;
+        renderYearRange();
+        selectCeremony(ALL_DECADE_ID);
+        return;
+      }
     }
   }
 
@@ -2429,8 +2457,8 @@ function applyActiveDatasetCeremonies() {
 
 async function ensureGameAwardsLoaded() {
   if (gameAwardsDataset) return;
-  els.stage.innerHTML = `<div class="status-box">Loading Game Awards archive…</div>`;
-  const res = await fetch("./game-awards-data.json?v=20261219m");
+  renderLoadingSkeletons(5);
+  const res = await fetch("./game-awards-data.json?v=20261219n");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const payload = await res.json();
   const postersMap = new Map();
@@ -2550,7 +2578,7 @@ syncStickyOffsets();
 
 updateBrandSwitchUI();
 
-fetch("./category-descriptions.json?v=20261219m")
+fetch("./category-descriptions.json?v=20261219n")
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     if (d && typeof d === "object") {
