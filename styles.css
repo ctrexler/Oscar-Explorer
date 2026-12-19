@@ -1356,23 +1356,50 @@ body {
 }
 
 .card-poster-placeholder {
-  display: inline-block;
+  display: inline-grid;
+  place-items: center;
   width: 46px;
   height: 69px;
   border-radius: 8px;
   flex-shrink: 0;
-  background: transparent;
-  border: 1px dashed rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, rgba(230, 184, 76, 0.14), rgba(185, 133, 36, 0.08));
+  border: 1px solid rgba(230, 184, 76, 0.22);
+  color: rgba(230, 184, 76, 0.48);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.card-poster-placeholder::before {
+  content: "★";
 }
 
 :root[data-theme="light"] .card-poster-placeholder {
-  border-color: rgba(27, 25, 21, 0.08);
+  background: linear-gradient(135deg, rgba(165, 110, 6, 0.12), rgba(165, 110, 6, 0.06));
+  border-color: rgba(165, 110, 6, 0.2);
+  color: rgba(165, 110, 6, 0.42);
+}
+
+:root[data-show="gameawards"] .card-poster-placeholder {
+  background: linear-gradient(135deg, rgba(77, 166, 255, 0.14), rgba(37, 99, 235, 0.08));
+  border-color: rgba(77, 166, 255, 0.22);
+  color: rgba(77, 166, 255, 0.48);
+}
+
+:root[data-show="gameawards"] .card-poster-placeholder::before {
+  content: "◆";
+}
+
+:root[data-show="gameawards"][data-theme="light"] .card-poster-placeholder {
+  background: linear-gradient(135deg, rgba(29, 78, 216, 0.11), rgba(29, 78, 216, 0.05));
+  border-color: rgba(29, 78, 216, 0.2);
+  color: rgba(29, 78, 216, 0.42);
 }
 
 .nominee-card.winner:not(.nested-nominee-card) > .card-top > .card-top-main > .card-poster-placeholder {
   width: 56px;
   height: 84px;
   border-radius: 9px;
+  font-size: 1.5rem;
 }
 
 .card-poster.nested,
@@ -1382,6 +1409,7 @@ body {
   width: 20px;
   height: 30px;
   border-radius: 4px;
+  font-size: 0.65rem;
 }
 
 /* Game Awards: slightly larger nested nominee images */
@@ -1390,6 +1418,7 @@ body {
   width: 28px;
   height: 40px;
   border-radius: 5px;
+  font-size: 0.85rem;
 }
 
 /* Landscape aspect ratio for developer / publisher / esports team logos */
@@ -1510,6 +1539,10 @@ body {
 .badge.winner {
   background: var(--gold);
   color: #161106;
+}
+
+:root[data-theme="light"] .badge.winner {
+  color: #ffffff;
 }
 
 .card-details {
