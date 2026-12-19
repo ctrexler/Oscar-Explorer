@@ -1,4 +1,4 @@
-import { createTriviaController } from "./trivia.js?v=20261219h";
+import { createTriviaController } from "./trivia.js?v=20261219i";
 
 const AWARDDB_BASE = "https://awarddb.com/api/v1";
 const STORAGE_KEY = "awarddb_api_key";
@@ -1456,8 +1456,9 @@ function createCategoryHeadingEl(categoryName) {
 
   if (isPersonSearch && groups.length > 0 && creditedFilms.length > 0) {
     const personalBanner = document.createElement("div");
-    personalBanner.className = "section-banner";
-    personalBanner.textContent = "Personal Nominations";
+    personalBanner.className = "section-banner personal";
+    const personalCount = groups.reduce((s, g) => s + g.entries.length, 0);
+    personalBanner.innerHTML = `<span>★ Personal Nominations</span><span class="section-banner-count">${personalCount}</span>`;
     els.stage.appendChild(personalBanner);
   }
 
@@ -1533,8 +1534,9 @@ function createCategoryHeadingEl(categoryName) {
 
   if (isPersonSearch && creditedFilms.length > 0 && cardIndex < state.renderLimit) {
     const creditBanner = document.createElement("div");
-    creditBanner.className = "section-banner";
-    creditBanner.textContent = "Credited Films";
+    creditBanner.className = "section-banner credited";
+    const creditedLabel = isGameMode() ? "◆ Credited Games" : "◆ Credited Films";
+    creditBanner.innerHTML = `<span>${creditedLabel}</span><span class="section-banner-count">${creditedFilms.length}</span>`;
     els.stage.appendChild(creditBanner);
 
     for (const cf of creditedFilms) {
@@ -2453,7 +2455,7 @@ if (els.brandSwitchBtn && els.brandSwitchDropdown) {
 
 updateBrandSwitchUI();
 
-fetch("./category-descriptions.json?v=20261219h")
+fetch("./category-descriptions.json?v=20261219i")
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     if (d && typeof d === "object") {

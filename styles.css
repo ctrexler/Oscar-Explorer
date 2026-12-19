@@ -1231,14 +1231,50 @@ body {
 }
 
 .section-banner {
-  margin: 8px 0 0;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.78rem;
+  margin: 14px 0 4px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--muted);
+  background: var(--surface-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.09em;
+  color: var(--text);
+  font-weight: 800;
+}
+
+.section-banner.personal {
+  border-color: var(--gold);
+  border-left-width: 4px;
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.section-banner.credited {
+  margin-top: 22px;
+  border-style: dashed;
+  border-left-style: solid;
+  border-left-color: var(--muted);
+  background: var(--nested-bg);
   color: var(--muted);
+}
+
+.section-banner-count {
+  font-size: 0.72rem;
   font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+}
+
+:root[data-theme="light"] .section-banner-count {
+  background: rgba(0, 0, 0, 0.07);
 }
 
 .card-top {
@@ -1697,8 +1733,8 @@ body {
   min-height: 34px;
   padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(11, 11, 16, 0.55);
+  border: 1px solid var(--border);
+  background: var(--nested-bg);
   color: var(--text);
   font-size: 0.8rem;
   font-weight: 500;
@@ -1706,6 +1742,12 @@ body {
   cursor: pointer;
   touch-action: manipulation;
   transition: transform 0.14s var(--ease-out), border-color 0.18s ease;
+}
+
+:root[data-theme="light"] .person-chip {
+  background: var(--surface);
+  border-color: rgba(27, 25, 21, 0.18);
+  color: var(--text);
 }
 
 .person-chip.has-avatar {
